@@ -1,0 +1,35 @@
+# Basic experiment configuration (keep unchanged)
+policy_name: null
+task_name: null
+task_config: null
+ckpt_setting: null
+seed: null
+instruction_type: seen
+
+# Add Parameters You Need
+
+# beat_block_hammer
+# model_id: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow/output_robotwin_beat_block_hammer-demo_clean-50/mantis_robotwin_beat_block_hammer_image_action/checkpoint-22250
+# checkpoints_dir: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow/checkpoints_robotwin_beat_block_hammer-demo_clean-50/whole_model/epoch202_25_step18000
+
+# adjust_bottle
+# model_id: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow/output_robotwin_adjust_bottle-demo_clean-50/mantis_robotwin_adjust_bottle_image_action/checkpoint-24000
+# checkpoints_dir: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow/checkpoints_robotwin_adjust_bottle-demo_clean-50/whole_model/epoch165_14_step18000
+
+# blocks_ranking_rgb
+# model_id: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow/output_robotwin_blocks_ranking_rgb-demo_clean-50/mantis_robotwin_blocks_ranking_rgb_image_action/checkpoint-16000
+# checkpoints_dir: null
+
+# lift pot
+# model_id: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow/output_robotwin_lift_pot-demo_clean-50/mantis_robotwin_lift_pot_image_action/checkpoint-22000
+# checkpoints_dir: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow/checkpoints_robotwin_lift_pot-demo_clean-50/whole_model/epoch181_82_step16000
+
+# pick dual bottles
+# model_id: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow/output_robotwin_place_dual_shoes-demo_clean-50/mantis_robotwin_place_dual_shoes_image_action/checkpoint-24000
+# checkpoints_dir: null
+
+# libero all
+# model_id: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth/output_robotwin_all_without_resnet_256/mantis_robotwin_all_without_resnet/checkpoint-22000
+# model_id: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth/output_robotwin_all_with_resnet_256/mantis_robotwin_all_without_resnet/checkpoint-22000
+model_id: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/output_robotwin_adjust_bottle_ablation_image/mantis_robotwin_adjust_bottle_ablation/checkpoint-30000
+checkpoints_dir: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/checkpoints_robotwin_adjust_bottle_ablation_action/whole_model/epoch357_14_step10000

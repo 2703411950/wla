@@ -1,0 +1,68 @@
+# Available config_file options: libero_spatial_image_action.yaml, libero_object_image_action.yaml, libero_goal_image_action.yaml, libero_long_image_action.yaml
+
+# torchrun --nproc-per-node=8 train.py \
+#     --run_name mantis_libero_spatial_image_action \
+#     --config_file libero_spatial_image_action.yaml \
+#     --base_dir ./ \
+#     --logging_dir log \
+#     > log/mantis_libero_spatial_image_action.log 2>&1
+
+# torchrun --nproc-per-node=8 train.py \
+#     --run_name mantis_robotwin_beat_block_hammer_image_action \
+#     --config_file robotwin_beat_block_hammer-demo_clean-50_image_action.yaml \
+#     --base_dir ./ \
+#     --logging_dir log \
+#     > log/mantis_robotwin_image_action_beat_block_hammer.log 2>&1
+
+# torchrun --nproc-per-node=8 train.py \
+#     --run_name mantis_robotwin_blocks_ranking_rgb_image_action \
+#     --config_file robotwin_blocks_ranking_rgb-demo_clean-50_image_action.yaml \
+#     --base_dir ./ \
+#     --logging_dir log \
+#     > log/mantis_robotwin_image_action_blocks_ranking_rgb.log 2>&1
+
+
+# torchrun --nproc-per-node=8 train.py \
+#     --run_name mantis_robotwin_click_bell_image_action \
+#     --config_file robotwin_click_bell-demo_clean-50_image_action.yaml \
+#     --base_dir ./ \
+#     --logging_dir log \
+#     > log/mantis_robotwin_image_action_click_bell.log 2>&1
+
+
+# torchrun --nproc-per-node=8 train.py \
+#     --run_name mantis_robotwin_lift_pot_image_action \
+#     --config_file robotwin_lift_pot-demo_clean-50_image_action.yaml \
+#     --base_dir ./ \
+#     --logging_dir log \
+#     > log/mantis_robotwin_image_action_lift_pot.log 2>&1
+
+
+# torchrun --nproc-per-node=8 train.py \
+#     --run_name mantis_robotwin_pick_dual_bottles_image_action \
+#     --config_file robotwin_pick_dual_bottles-demo_clean-50_image_action.yaml \
+#     --base_dir ./ \
+#     --logging_dir log \
+#     > log/mantis_robotwin_image_action_pick_dual_bottles.log 2>&1
+
+
+# torchrun --nproc-per-node=8 train.py \
+#     --run_name mantis_robotwin_all \
+#     --config_file robotwin_all_image_action.yaml \
+#     --base_dir ./ \
+#     --logging_dir log \
+#     > log/mantis_robotwin_image_action_all.log 2>&1
+
+# torchrun --nproc-per-node=8 train.py \
+#     --run_name mantis_robotwin_adjust_bottle_ablation_action \
+#     --config_file robotwin_adjust_bottle_ablation_action.yaml \
+#     --base_dir ./ \
+#     --logging_dir log \
+#     > log/mantis_robotwin_adjust_bottle_ablation_action.log 2>&1
+
+torchrun --nproc-per-node=8 train.py \
+    --run_name mantis_robotwin_adjust_bottle_ablation_baseline_action \
+    --config_file robotwin_adjust_bottle_ablation_baseline_action.yaml \
+    --base_dir ./ \
+    --logging_dir log \
+    > log/mantis_robotwin_adjust_bottle_ablation_baseline_action.log 2>&1
