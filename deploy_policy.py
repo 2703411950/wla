@@ -14,8 +14,8 @@ from models.mantis import Mantis
 from utils.transforms import _make_transform, normalize_and_pad, unnormalize_and_unpad
 
 
-norm_file_path = "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/configs/norm_stats.json"
-norm_key = "robotwin_adjust_bottle-demo_clean-50"
+norm_file_path = "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth_use_metaquery/configs/norm_stats.json"
+norm_key = "robotwin_all"
 history_obs_step = 8
 max_state_dim = 14
 max_action_dim = 14

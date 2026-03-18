@@ -21,6 +21,8 @@ def compute_global_stats(root_dir):
     # 例如: adjust_bottle/aloha-agilex_clean_50/meta/stats.json
     json_files = list(root_path.glob("*/*/meta/stats.json"))
     
+    print(json_files)
+    
     if not json_files:
         print(f"未在 '{root_dir}' 下找到任何 stats.json 文件，请检查路径。")
         return
@@ -78,5 +80,5 @@ def compute_global_stats(root_dir):
 if __name__ == "__main__":
     # 如果你的脚本和 RoboTwin-LeRobot-v3.0 文件夹在同一个目录，保持原样即可
     # 如果不是，请修改这里的路径为绝对路径
-    TARGET_DIR = "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/datasets/RoboTwin-LeRobot-v3.0"
+    TARGET_DIR = "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/datasets/RoboTwin-LeRobot-v3.0"
     compute_global_stats(TARGET_DIR)

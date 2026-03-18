@@ -60,9 +60,16 @@
 #     --logging_dir log \
 #     > log/mantis_robotwin_adjust_bottle_ablation_action.log 2>&1
 
+# torchrun --nproc-per-node=8 train.py \
+#     --run_name mantis_robotwin_click_bell_ablation_image_action \
+#     --config_file robotwin_click_bell_ablation_image_action.yaml \
+#     --base_dir ./ \
+#     --logging_dir log \
+#     > log/mantis_robotwin_click_bell_ablation_image_action.log 2>&1
+
 torchrun --nproc-per-node=8 train.py \
-    --run_name mantis_robotwin_adjust_bottle_ablation_baseline_action \
-    --config_file robotwin_adjust_bottle_ablation_baseline_action.yaml \
+    --run_name mantis_robotwin_all_image_action \
+    --config_file robotwin_all_image_action.yaml \
     --base_dir ./ \
     --logging_dir log \
-    > log/mantis_robotwin_adjust_bottle_ablation_baseline_action.log 2>&1
+    > log/robotwin_all_image_action.log 2>&1

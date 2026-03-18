@@ -632,7 +632,7 @@ def load_aloha_dataset(data_args, model_args, training_args):
 
 
 def load_robotwin_dataset(data_args, model_args, training_args):
-    ds_meta = LeRobotDatasetMetadata("/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/datasets/RoboTwin-LeRobot-v3.0/adjust_bottle/aloha-agilex_clean_50")
+    ds_meta = LeRobotDatasetMetadata("/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/datasets/RoboTwin-LeRobot-v3.0/click_bell/aloha-agilex_clean_50")
     primary_image_key, left_wrist_image_key, right_wrist_image_key = \
         ds_meta.camera_keys[0], ds_meta.camera_keys[1], ds_meta.camera_keys[2]
         
@@ -653,15 +653,15 @@ def load_robotwin_dataset(data_args, model_args, training_args):
     if model_args.use_history_obs:
         delta_timestamps[primary_image_key].append(-model_args.history_obs_step / ds_meta.fps)
 
-    # repo_ids =[
-    #     os.path.join(data_args.dataset_root_dir, task, cat)
-    #     for task in next(os.walk(data_args.dataset_root_dir))[1]
-    #     for cat in ("aloha-agilex_clean_50", "aloha-agilex_randomized_500")
-    # ]
-        
-    repo_ids = [
-        "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/datasets/RoboTwin-LeRobot-v3.0/adjust_bottle/aloha-agilex_clean_50",
+    repo_ids =[
+        os.path.join(data_args.dataset_root_dir, task, cat)
+        for task in next(os.walk(data_args.dataset_root_dir))[1]
+        for cat in ("aloha-agilex_clean_50", "aloha-agilex_randomized_500")
     ]
+        
+    # repo_ids = [
+    #     "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/datasets/RoboTwin-LeRobot-v3.0/click_bell/aloha-agilex_clean_50",
+    # ]
 
     dataset = MultiLeRobotDataset(
         repo_ids=repo_ids,
