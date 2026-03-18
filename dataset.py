@@ -203,47 +203,28 @@ def _editing_eval_process_fn(batch, target_image_size):
 
 
 def _collate_fn(batch, tokenize_func, tokenizer, model_args):
-    batch = [example for example in batch if example["target_images"] is not None]
     input_images = [example.get("input_images") for example in batch]
-    # target_images = torch.stack([example["target_images"] for example in batch])
-    target_images = torch.stack([item for example in batch for item in example["target_images"]])
-
-    # target_depths = torch.stack([example["target_depths"] for example in batch]) if "depth" in training_mode else None
-    target_depths = torch.stack([item for example in batch for item in example["target_depths"]]) if "depth" in model_args.training_mode else None
-
-    actions = torch.stack([
-        example["actions"] if isinstance(example["actions"], torch.Tensor) 
-        else torch.tensor(example["actions"])
-        for example in batch
-    ])
+    return_dict = {"input_images": input_images}
     
-    states = torch.stack([
-        example["states"] if isinstance(example["states"], torch.Tensor) 
-        else torch.tensor(example["states"])
-        for example in batch
-    ])
+    if "image" in model_args.training_mode:
+        return_dict["target_images"] = torch.stack([item for example in batch for item in example["target_images"]])
+        return_dict["action_cond"] = torch.cat([torch.as_tensor(example["action_cond"]) for example in batch], dim=0)
+        if "depth" in model_args.training_mode:
+            return_dict["target_depths"] = torch.stack([item for example in batch for item in example["target_depths"]])
     
-    action_cond = torch.cat([torch.as_tensor(example["action_cond"]) for example in batch], dim=0)
-
     if "action" in model_args.training_mode:
-        return_dict = {
-            "target_images": target_images,
-            "target_depths": target_depths,
-            "action_cond": action_cond,
-            "input_images": input_images,
-            "actions": actions,
-            "states": states,
-        }
-    elif "image" in model_args.training_mode:
-        return_dict = {
-            "target_images": target_images,
-            "input_images": input_images,
-            "action_cond": action_cond,
-            "states": states,
-        }
+        return_dict["actions"] = torch.stack([
+            example["actions"] if isinstance(example["actions"], torch.Tensor) 
+            else torch.tensor(example["actions"])
+            for example in batch
+        ])
+        return_dict["states"] = torch.stack([
+            example["states"] if isinstance(example["states"], torch.Tensor) 
+            else torch.tensor(example["states"])
+            for example in batch
+        ])
 
     captions = [example["caption"] for example in batch]
-
     language_data = [example.get("language_data") for example in batch] if "language" in model_args.training_mode else None
 
     if any(imgs is not None for imgs in input_images):
@@ -275,8 +256,6 @@ def get_train_datasets(data_args, training_args, model_args, tokenize_func, toke
         tokenizer=tokenizer, 
         model_args=model_args,
     )
-
-    gt_depths = None
 
     if "ssv2" in data_args.train_datasets:
         train_dataset = load_ssv2_dataset(data_args, model_args, training_args)

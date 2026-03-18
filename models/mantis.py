@@ -142,12 +142,7 @@ class Mantis(PreTrainedModel):
 
     def forward(
         self, target_images, pixel_values=None, input_ids=None, attention_mask=None, **kwargs
-    ):
-        states = kwargs.get("states", None)
-        states = states.unsqueeze(1)
-        target_depths = kwargs.get("target_depths", None)
-        action_cond = kwargs.get("action_cond", None)
-        
+    ):        
         mllm_output = self.model.mllm_backbone(
             input_ids=input_ids,
             pixel_values=pixel_values,
@@ -161,6 +156,9 @@ class Mantis(PreTrainedModel):
         language_loss = None
 
         if "image" in self.training_mode:
+            
+            target_depths = kwargs.get("target_depths", None)
+            action_cond = kwargs.get("action_cond", None)
 
             latents = self.vae.encode(target_images).latent
             
@@ -235,6 +233,9 @@ class Mantis(PreTrainedModel):
             image_loss = diff.mean()
 
         if "action" in self.training_mode:
+            states = kwargs.get("states", None)
+            states = states.unsqueeze(1)
+
             action_latents = kwargs.get("actions", None)
             action_prompt_embeds = self.model.encode_condition_action(
                 input_ids=input_ids,

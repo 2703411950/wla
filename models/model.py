@@ -77,11 +77,11 @@ class MLLMInContext(PreTrainedModel):
         super().__init__(config)
         self._gradient_checkpointing = config._gradient_checkpointing
         self.config = config
-        # self.mllm_backbone = Qwen2_5_VLForConditionalGeneration.from_pretrained(
+
         self.mllm_backbone = Qwen3VLForConditionalGeneration.from_pretrained(
             config.mllm_id, 
-            # attn_implementation="flash_attention_2",
-            attn_implementation="eager",
+            attn_implementation="flash_attention_2",
+            # attn_implementation="eager",
             dtype=torch.bfloat16,
         )
         self.mllm_backbone.model.config.use_sliding_window = False

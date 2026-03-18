@@ -96,4 +96,4 @@ diffusion_model_cfg:
 instruction_folder_path: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth/configs/robotwin_seen_tasks.json
 
 save_part_checkpoints: True
-resume_from_checkpoint: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/.cache/models/Mantis
+resume_from_checkpoint: null
