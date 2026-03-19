@@ -255,7 +255,7 @@ if __name__ == "__main__":
     trainer.log_images({
         "gt_images": [
             # wandb.Image(image) if isinstance(image, PIL.Image.Image) else wandb.Image(to_pil_image(image))
-            wandb.Image(image[0]) if isinstance(image[0], PIL.Image.Image) else wandb.Image(to_pil_image(image[0]))
+            wandb.Image(image) if isinstance(image, PIL.Image.Image) else wandb.Image(to_pil_image(image))
             for image in gt_images
         ]
     })
@@ -264,7 +264,7 @@ if __name__ == "__main__":
         trainer.log_images({
             "gt_depths": [
                 # wandb.Image(image) if isinstance(image, PIL.Image.Image) else wandb.Image(to_pil_image(image))
-                wandb.Image(image[0]) if isinstance(image[0], PIL.Image.Image) else wandb.Image(to_pil_image(image[0]))
+                wandb.Image(image) if isinstance(image, PIL.Image.Image) else wandb.Image(to_pil_image(image))
                 for image in gt_depths
             ]
         })

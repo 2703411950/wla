@@ -80,8 +80,8 @@ class MLLMInContext(PreTrainedModel):
 
         self.mllm_backbone = Qwen3VLForConditionalGeneration.from_pretrained(
             config.mllm_id, 
-            attn_implementation="flash_attention_2",
-            # attn_implementation="eager",
+            # attn_implementation="flash_attention_2",
+            attn_implementation="eager",
             dtype=torch.bfloat16,
         )
         self.mllm_backbone.model.config.use_sliding_window = False
@@ -437,76 +437,6 @@ class MLLMInContext(PreTrainedModel):
         return text_inputs.values()
 
 
-    # def encode_condition(
-    #     self, input_ids, attention_mask, mllm_output, action_cond_features, **kwargs
-    # ):
-    #     prompt_embeds = mllm_output.hidden_states[-1]
-    #     embeddings = mllm_output.hidden_states[0]
-        
-    #     repeats = action_cond_features.shape[0] // input_ids.shape[0]
-    #     if repeats > 1:
-    #         input_ids, attention_mask, prompt_embeds, embeddings = map(
-    #             lambda x: x.repeat_interleave(repeats, dim=0), 
-    #             (input_ids, attention_mask, prompt_embeds, embeddings)
-    #         )
-
-    #     if self.tokenizer.num_metaqueries > 0:
-    #         # Get positions for all sequences in batch at once
-    #         boi_pos = torch.where(input_ids == self.boi_token_id)[1]
-    #         eoi_pos = torch.where(input_ids == self.eoi_token_id)[1]
-            
-    #         def get_vision_positions(input_ids, token_id, use_history_obs):
-    #             positions = torch.full((input_ids.size(0),), -1, dtype=torch.long, device=input_ids.device)
-    #             rows, cols = torch.where(input_ids == token_id)
-    #             for r in rows.unique():
-    #                 cols_r = cols[rows == r]
-    #                 positions[r] = cols_r[1] if use_history_obs else cols_r.min()
-    #             return positions
-
-    #         vision_start = get_vision_positions(input_ids, self.vision_start_token_id, use_history_obs=self.config.use_history_obs)
-    #         vision_end = get_vision_positions(input_ids, self.vision_end_token_id, use_history_obs=self.config.use_history_obs)
-
-
-    #         # Create mask for selecting tokens between BOI and EOI
-    #         batch_size, seq_len = input_ids.shape
-    #         indices = torch.arange(seq_len, device=input_ids.device)[None, :].expand(
-    #             batch_size, -1
-    #         )
-
-    #         if boi_pos.numel() > 0:
-    #             prompt_embeds_mask = (indices > boi_pos[:, None]) & (indices < eoi_pos[:, None])
-    #             embeddings_mask = (indices > vision_start[:, None]) & (indices < vision_end[:, None])
-
-    #             prompt_embeds = prompt_embeds[prompt_embeds_mask].view(
-    #                 batch_size, -1, prompt_embeds.size(-1)
-    #             )
-    #             embeddings = embeddings[embeddings_mask].view(
-    #                 batch_size, -1, embeddings.size(-1)
-    #             )
-
-    #             prompt_embeds = torch.cat([embeddings, action_cond_features, prompt_embeds], dim=1)
-    #             # prompt_embeds = torch.cat([action_cond_features, prompt_embeds], dim=1)
-
-    #             attention_mask = torch.cat([
-    #                 attention_mask[embeddings_mask].view(batch_size, -1), 
-    #                 torch.ones(batch_size, action_cond_features.shape[1], dtype=attention_mask.dtype, device=attention_mask.device), 
-    #                 attention_mask[prompt_embeds_mask].view(batch_size, -1)
-    #             ], dim=1)
-    #         else:
-    #             # Inference action without metaqueries
-    #             mask = (indices > vision_start[:, None]) & (indices < vision_end[:, None])
-    #             prompt_embeds = prompt_embeds[mask].view(
-    #                 batch_size, -1, prompt_embeds.size(-1)
-    #             )
-
-    #             prompt_embeds = torch.cat([action_cond_features, prompt_embeds], dim=1)
-    #             attention_mask = torch.cat([
-    #                 torch.ones(batch_size, action_cond_features.shape[1]), 
-    #                 attention_mask[prompt_embeds_mask].view(batch_size, -1)
-    #             ], dim=1)
-
-    #     return self.connector(prompt_embeds), attention_mask
-
     def encode_condition_action(
         self, input_ids, mllm_output, **kwargs
     ):
@@ -538,27 +468,6 @@ class MLLMInContext(PreTrainedModel):
         return prompt_embeds_all_layer[-expected_layers:]
 
 
-    # def forward(self, x, timestep, prompt_embeds=None, attention_mask=None):
-    #     model_pred = self.transformer(
-    #         hidden_states=x,
-    #         timestep=timestep,
-    #         encoder_hidden_states=prompt_embeds,
-    #         encoder_attention_mask=attention_mask,
-    #     ).sample
-    #     return model_pred
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
     def encode_condition(
         self, input_ids, attention_mask, mllm_output, action_cond_features, **kwargs
     ):

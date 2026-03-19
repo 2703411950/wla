@@ -3,14 +3,20 @@ import io
 import re
 import PIL
 import json
+import h5py
 import torch
 import random
+import numpy as np
 
+from tqdm import tqdm
 from functools import partial
 from torchvision.transforms import v2
+from torchcodec.decoders import VideoDecoder
 from datasets import Dataset, Features, Image, Value
+from utils.data_utils import index_episodes
 from utils.transforms import _make_transform, resize_with_pad, normalize_and_pad
 from lerobot.datasets.lerobot_dataset import LeRobotDataset, LeRobotDatasetMetadata, MultiLeRobotDataset
+
 
 class LeRobotTrainDataset(torch.utils.data.Dataset):
     def __init__(
@@ -156,6 +162,107 @@ class LeRobotEvalDataset(torch.utils.data.Dataset):
         return result
 
 
+class EgodexRawDataset(torch.utils.data.Dataset):
+    def __init__(self, dataset_path, model_args):
+        self.chunk_size = model_args.chunk_size
+        self.sample_num = model_args.sample_num
+        self.history_obs_step = model_args.history_obs_step if model_args.use_history_obs else None
+        
+        self.dataset_path_list, self.raw_episode_lens = index_episodes(dataset_path)
+        self.effective_episode_lens = [max(0, len - self.chunk_size) for len in self.raw_episode_lens]
+        self.cumulative_len = np.cumsum(self.effective_episode_lens)
+
+    def __len__(self):
+        return sum(self.effective_episode_lens)
+    
+    def _locate_transition(self, index):
+        assert index < self.cumulative_len[-1], f"Index {index} out of bounds"
+        episode_index = np.argmax(self.cumulative_len > index)
+        start_ts = index - (self.cumulative_len[episode_index] - self.effective_episode_lens[episode_index])
+        return int(episode_index), int(start_ts)
+
+    def __getitem__(self, idx):
+        
+        episode_id, frame_id = self._locate_transition(idx)
+        hdf5_file = self.dataset_path_list[episode_id]
+        mp4_file = hdf5_file[:-5] + '.mp4' 
+        
+        with h5py.File(hdf5_file, "r") as root:
+            if root.attrs['llm_type'] == 'reversible':
+                direction = root.attrs['which_llm_description']
+                lang_instruct = root.attrs['llm_description' if direction == '1' else 'llm_description2'] 
+            else:
+                lang_instruct = root.attrs['llm_description']
+        
+        frames = VideoDecoder(mp4_file, device='cpu')
+            
+        history_idx = max(0, frame_id - self.history_obs_step) if self.history_obs_step else None
+        target_idxs = [frame_id + self.chunk_size] +[
+            frame_id + int(self.chunk_size * j / max(1, self.sample_num)) 
+            for j in range(1, self.sample_num + 1)
+        ]
+        
+        return {
+            "history_image": frames[history_idx] if history_idx is not None else None,
+            "current_image": frames[frame_id],
+            "target_images": [frames[i] for i in target_idxs],
+            "caption": lang_instruct
+        }
+
+
+class EgodexDatasetWrapper(torch.utils.data.Dataset):
+    def __init__(
+        self, 
+        raw_dataset, 
+        target_transform, 
+        primary_image_size,
+        auxiliary_image_size,
+        model_args, 
+        is_train=True
+    ):
+        self.dataset = raw_dataset
+        self.target_transform = target_transform
+        self.model_args = model_args
+        self.is_train = is_train
+        self.primary_image_transform = _make_transform(primary_image_size)
+        self.auxiliary_image_transform = _make_transform(auxiliary_image_size)
+
+    def __len__(self):
+        return len(self.dataset)
+
+    def __getitem__(self, idx):
+        item = self.dataset[idx]
+        
+        caption = "" if (self.is_train and random.random() < 0.05) else item["caption"]
+        input_images = [(item["current_image"], self.primary_image_transform)]
+        if self.model_args.use_history_obs:
+            input_images.insert(0, (item["history_image"], self.auxiliary_image_transform))
+        
+        null_mask = torch.rand(len(input_images)) < 0
+        input_images = [
+            transform(torch.zeros_like(img) if mask and img is not None else img) 
+            if img is not None else None
+            for (img, transform), mask in zip(input_images, null_mask)
+        ]
+        
+        target_images = item["target_images"]
+        if self.is_train:
+            target_images = [self.target_transform(img) for img in target_images]
+
+        action_cond = torch.zeros(
+            self.model_args.sample_num + 1, 
+            self.model_args.chunk_size, 
+            self.model_args.max_action_dim
+        )
+
+        return {
+            "caption": caption,
+            "input_images": input_images,
+            "target_images": target_images,
+            "action_cond": action_cond
+        }
+
+
 def _load_image(item):
     src = io.BytesIO(item["bytes"]) if item["bytes"] is not None else item["path"]
     return PIL.Image.open(src).convert("RGB")
@@ -241,6 +348,7 @@ def _collate_fn(batch, tokenize_func, tokenizer, model_args):
         )
     return return_dict
 
+
 def get_train_datasets(data_args, training_args, model_args, tokenize_func, tokenizer):
     target_transform = v2.Compose([
         lambda img: resize_with_pad(img, data_args.target_image_size),
@@ -282,6 +390,39 @@ def get_train_datasets(data_args, training_args, model_args, tokenize_func, toke
         gt_images = [ground_truth_transform(img.convert("RGB")) for img in eval_dataset["target_image"]]
         src_images = [ground_truth_transform(img.convert("RGB")) for img in eval_dataset["source_image"]]
         eval_dataset.set_transform(editing_eval_process_fn)
+
+    elif "egodex" in data_args.train_datasets:
+        train_dataset = EgodexRawDataset(data_args.dataset_root_dir, model_args)        
+        random.seed(training_args.data_seed)
+        eval_dataset = torch.utils.data.Subset(
+            train_dataset,
+            random.sample(range(len(train_dataset)), training_args.world_size)
+        )
+        
+        train_dataset = EgodexDatasetWrapper(
+            train_dataset,
+            target_transform=target_transform,
+            primary_image_size=data_args.primary_image_size,
+            auxiliary_image_size=data_args.auxiliary_image_size,
+            model_args=model_args,
+            is_train=True
+        )
+        
+        eval_dataset = EgodexDatasetWrapper(
+            eval_dataset,
+            target_transform=target_transform,
+            primary_image_size=data_args.primary_image_size,
+            auxiliary_image_size=data_args.auxiliary_image_size,
+            model_args=model_args,
+            is_train=False
+        )
+        
+        src_idx = 1 if model_args.use_history_obs else 0
+        src_images = [ground_truth_transform(sample["input_images"][src_idx]) for sample in eval_dataset]
+        gt_images = [ground_truth_transform(sample["target_images"][0]) for sample in eval_dataset]
+        gt_depths = None
+        
+        
 
     elif "droid" in data_args.train_datasets:
         train_dataset, task_map, norm_stats, primary_image_key, auxiliary_image_key = load_droid_dataset(data_args, model_args, training_args)
@@ -429,9 +570,9 @@ def get_train_datasets(data_args, training_args, model_args, tokenize_func, toke
 
         src_idx = 1 if model_args.use_history_obs else 0
         src_images = [ground_truth_transform(sample["input_images"][src_idx]) for sample in eval_dataset]
-        gt_images = [ground_truth_transform(sample["target_images"]) for sample in eval_dataset]
+        gt_images = [ground_truth_transform(sample["target_images"][0]) for sample in eval_dataset]
         gt_depths = (
-            [ground_truth_transform(sample["target_depths"]) for sample in eval_dataset]
+            [ground_truth_transform(sample["target_depths"][0]) for sample in eval_dataset]
             if "depth" in model_args.training_mode else None
         )
 
