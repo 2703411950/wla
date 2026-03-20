@@ -120,3 +120,6 @@ checkpoints_robotwin_click_bell_ablation_image/
 
 output_robotwin_video_adjust_bottle_heterog_robot_ablation_image/
 checkpoints_egodex_image/
+
+output_robotwin_adjust_bottle_part_action/
+checkpoints_robotwin_video_adjust_bottle_heterog_robot_ablation_image/

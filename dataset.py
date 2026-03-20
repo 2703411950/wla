@@ -788,14 +788,10 @@ def load_robotwin_dataset(data_args, model_args, training_args):
     if model_args.use_history_obs:
         delta_timestamps[primary_image_key].append(-model_args.history_obs_step / ds_meta.fps)
 
-    # repo_ids =[
-    #     os.path.join(data_args.dataset_root_dir, task, cat)
-    #     for task in next(os.walk(data_args.dataset_root_dir))[1]
-    #     for cat in ("aloha-agilex_clean_50", "aloha-agilex_randomized_500")
-    # ]
-        
-    repo_ids = [
-        "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/datasets/RoboTwin-heterog-robot-lerobot/arx-x5_adjust_bottle-demo_clean-50",
+    repo_ids =[
+        os.path.join(data_args.dataset_root_dir, task, cat)
+        for task in next(os.walk(data_args.dataset_root_dir))[1]
+        for cat in ("aloha-agilex_clean_50", "aloha-agilex_randomized_500")
     ]
 
     dataset = MultiLeRobotDataset(
@@ -804,6 +800,14 @@ def load_robotwin_dataset(data_args, model_args, training_args):
         video_backend="pyav"
     )
     
+    # repo_id = "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/datasets/RoboTwin-LeRobot-v3.0/adjust_bottle/aloha-agilex_clean_50"
+    # dataset = LeRobotDataset(
+    #     repo_id=repo_id,
+    #     delta_timestamps=delta_timestamps,
+    #     episodes=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+    #     video_backend="pyav"
+    # )
+
     with open(model_args.instruction_folder_path, 'r', encoding='utf-8') as f:
         instruction_dict = json.load(f)
 

@@ -141,7 +141,7 @@ class Mantis(PreTrainedModel):
         return self.model.get_tokenize_fn()
 
     def forward(
-        self, target_images, pixel_values=None, input_ids=None, attention_mask=None, **kwargs
+        self, pixel_values=None, input_ids=None, attention_mask=None, **kwargs
     ):        
         mllm_output = self.model.mllm_backbone(
             input_ids=input_ids,
@@ -157,6 +157,7 @@ class Mantis(PreTrainedModel):
 
         if "image" in self.training_mode:
             
+            target_images = kwargs.get("target_images", None)
             target_depths = kwargs.get("target_depths", None)
             action_cond = kwargs.get("action_cond", None)
 
