@@ -1,10 +1,10 @@
 _gradient_checkpointing: True
-vae_id: "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/.cache/models/Sana_600M_512px_diffusers"
-noise_scheduler_id: "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/.cache/models/Sana_600M_512px_diffusers"
-scheduler_id: "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/.cache/models/Sana_600M_512px_diffusers"
+vae_id: "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/.cache/models/Sana_600M_512px_diffusers"
+noise_scheduler_id: "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/.cache/models/Sana_600M_512px_diffusers"
+scheduler_id: "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/.cache/models/Sana_600M_512px_diffusers"
 # mllm_id: "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/.cache/models/Qwen2.5-VL-3B-Instruct"
-mllm_id: "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/.cache/models/RynnBrain-2B"
-diffusion_model_id: "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/.cache/models/Sana_600M_512px_diffusers"
+mllm_id: "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/.cache/models/RynnBrain-2B"
+diffusion_model_id: "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/.cache/models/Sana_600M_512px_diffusers"
 
 vae_downsample_f: 32
 in_channels: 64
@@ -27,21 +27,21 @@ num_metaqueries: 32
 modules_to_freeze:
   - "vae"
   # - "model.mllm_backbone.model.visual"
-  - "model.transformer"
-  - "model.connector"
-  - "model.mllm_backbone.model.language_model"
-  - "model.mllm_backbone.model.visual"
-  - "model.mllm_backbone.model.language_model.embed_tokens"
-
-modules_to_unfreeze:
-  # - "model.mllm_backbone.model.language_model.embed_tokens"
-  # - "model.policy_head"
   # - "model.transformer"
   # - "model.connector"
   # - "model.mllm_backbone.model.language_model"
   # - "model.mllm_backbone.model.visual"
-
+  # - "model.mllm_backbone.model.language_model.embed_tokens"
   - "model.policy_head"
+
+modules_to_unfreeze:
+  - "model.mllm_backbone.model.language_model.embed_tokens"
+  - "model.transformer"
+  - "model.connector"
+  - "model.mllm_backbone.model.language_model"
+  - "model.mllm_backbone.model.visual"
+
+  # - "model.policy_head"
 
 connector_num_hidden_layers: 1
 deepspeed: "configs/zero1.json"
@@ -50,8 +50,8 @@ train_datasets:
   robotwin: -1
 eval_dataset: "robotwin"
 dataset_root_dir: "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/datasets/RoboTwin-LeRobot-v3.0"
-output_dir: "output_robotwin_click_bell_ablation_image"
-save_dir: "checkpoints_robotwin_click_bell_ablation_image"
+output_dir: "output_robotwin_adjust_bottle_ablation_image"
+save_dir: "checkpoints_robotwin_adjust_bottle_ablation_image"
 
 action_model_type: "DiT-L"
 max_action_dim: 14
@@ -65,7 +65,7 @@ past_action_window_size: 0
 training_mode: "image"
 
 norm_stats_path: "configs/norm_stats.json"
-unnorm_key: "robotwin_click_bell-demo_clean-50"
+unnorm_key: "robotwin_adjust_bottle-demo_clean-50"
 
 
 

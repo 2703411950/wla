@@ -75,9 +75,16 @@
 #     > log/robotwin_all_image_action.log 2>&1
 
 
+# torchrun --nproc-per-node=8 train.py \
+#     --run_name mantis_egodex_image \
+#     --config_file egodex_image.yaml \
+#     --base_dir ./ \
+#     --logging_dir log \
+#     > log/egodex_image.log 2>&1
+
 torchrun --nproc-per-node=8 train.py \
-    --run_name mantis_egodex_image \
-    --config_file egodex_image.yaml \
+    --run_name robotwin_video_adjust_bottle_heterog_robot_ablation_image \
+    --config_file robotwin_video_adjust_bottle_heterog_robot_ablation_image.yaml \
     --base_dir ./ \
     --logging_dir log \
-    > log/egodex_image.log 2>&1
+    > log/mantis_robotwin_video_adjust_bottle_heterog_robot_ablation_image.log 2>&1
