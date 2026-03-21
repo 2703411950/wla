@@ -1,4 +1,5 @@
 import torch
+import torch.nn.functional as F
 from torchvision.transforms import v2
 from torchvision.transforms import functional
 
@@ -23,17 +24,21 @@ def _make_transform(size):
 
 def pad_to_dim(x, target_dim, value: float = 0.0):
     current_dim = x.shape[-1]
+    mask = torch.ones_like(x)
     if current_dim < target_dim:
         pad_dim = target_dim - current_dim
-        pad = [0, pad_dim]
-        x = torch.nn.functional.pad(x, pad, mode='constant', value=value)
-    return x
+        pad_config = (0, pad_dim) 
+        x = F.pad(x, pad_config, mode='constant', value=value)
+        mask = F.pad(mask, pad_config, mode='constant', value=0.0)
+    return x, mask
+
 
 def normalize_and_pad(data, norm_stats_key, max_dim):
     data_max = torch.tensor(norm_stats_key["max"])
     data_min = torch.tensor(norm_stats_key["min"])
     normalized_data = 2 * (data - data_min) / (data_max - data_min) - 1
     return pad_to_dim(normalized_data, max_dim)
+
 
 def unnormalize_and_unpad(data, norm_stats_key, original_dim):
     data_max = torch.tensor(norm_stats_key["max"]).to(data.device)

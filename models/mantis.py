@@ -33,7 +33,6 @@ class MantisConfig(MLLMInContextConfig):
         noise_scheduler_id: str = "Efficient-Large-Model/Sana_600M_512px_diffusers",
         scheduler_id: str = "Efficient-Large-Model/Sana_600M_512px_diffusers",
         _gradient_checkpointing: bool = True,
-        loss_type: str = "flow",
         num_metaqueries: int = 256,
         modules_to_freeze: tuple[str] = (),
         modules_to_unfreeze: tuple[str] = (),
@@ -50,7 +49,6 @@ class MantisConfig(MLLMInContextConfig):
         self.noise_scheduler_id = noise_scheduler_id
         self.scheduler_id = scheduler_id
         self._gradient_checkpointing = _gradient_checkpointing
-        self.loss_type = loss_type
         self.num_metaqueries = num_metaqueries
         self.modules_to_freeze = modules_to_freeze
         self.modules_to_unfreeze = modules_to_unfreeze
@@ -64,20 +62,12 @@ class Mantis(PreTrainedModel):
         super().__init__(config, *args, **kwargs)
         self.config = config
         self.model = MLLMInContext(MLLMInContextConfig(**config.to_dict()))
-        self.loss_type = config.loss_type
         self.vae = AutoencoderDC.from_pretrained(config.vae_id, subfolder="vae", use_safetensors=True)
         self.training_mode = config.training_mode
 
-        if self.loss_type == "flow":
-            self.noise_scheduler = FlowMatchEulerDiscreteScheduler.from_pretrained(
-                config.noise_scheduler_id, subfolder="scheduler", use_safetensors=True
-            )
-        elif self.loss_type == "diff":
-            self.noise_scheduler = DDPMScheduler.from_pretrained(
-                config.noise_scheduler_id, subfolder="scheduler", use_safetensors=True
-            )
-        else:
-            raise ValueError(f"Unknown loss type {self.loss_type}")
+        self.noise_scheduler = FlowMatchEulerDiscreteScheduler.from_pretrained(
+            config.noise_scheduler_id, subfolder="scheduler", use_safetensors=True
+        )
 
         self.scheduler = DPMSolverMultistepScheduler.from_pretrained(
             config.scheduler_id, subfolder="scheduler", use_safetensors=True
@@ -234,23 +224,25 @@ class Mantis(PreTrainedModel):
             image_loss = diff.mean()
 
         if "action" in self.training_mode:
-            states = kwargs.get("states", None)
-            states = states.unsqueeze(1)
-
-            action_latents = kwargs.get("actions", None)
+            states = kwargs.get("states", None).unsqueeze(1)
+            actions = kwargs.get("actions", None)
+            action_mask = kwargs.get("action_mask", None)
+            
             action_prompt_embeds = self.model.encode_condition_action(
                 input_ids=input_ids,
                 mllm_output=mllm_output, 
             )
 
             repeated_diffusion_steps = 2
-            actions_repeated = action_latents.repeat(repeated_diffusion_steps, 1, 1)
+            actions_repeated = actions.repeat(repeated_diffusion_steps, 1, 1)
+            action_mask_repeated = action_mask.repeat(repeated_diffusion_steps, 1, 1)
             action_prompt_embeds_repeated = [h.repeat(repeated_diffusion_steps, 1, 1) for h in action_prompt_embeds]
             state_repeated = states.repeat(repeated_diffusion_steps, 1, 1)
 
             action_loss = self.model.policy_head(
                 action_prompt_embeds_repeated, 
                 actions_repeated,
+                action_mask_repeated,
                 state_repeated
             )
 

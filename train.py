@@ -22,7 +22,7 @@ from trainer_utils import possible_override_args, find_newest_checkpoint, get_fu
 
 datasets.disable_caching()
 os.environ["WANDB__SERVICE_WAIT"] = "300"
-os.environ["WANDB_PROJECT"] = "Mantis_ablation_part"
+os.environ["WANDB_PROJECT"] = "Mantis_ablation"
 os.environ["WANDB_MODE"] = "offline"
 import warnings
 warnings.filterwarnings("ignore", category=UserWarning)
@@ -64,7 +64,6 @@ class ModelArguments:
     scheduler_id: str = "Efficient-Large-Model/Sana_600M_512px_diffusers"
     mllm_id: str = "Qwen/Qwen2.5-VL-3B-Instruct"
     diffusion_model_id: str = "Efficient-Large-Model/Sana_600M_512px_diffusers"
-    loss_type: str = "flow"
     num_metaqueries: int = 9
     modules_to_freeze: tuple[str] = ()
     modules_to_unfreeze: tuple[str] = ()
@@ -73,16 +72,14 @@ class ModelArguments:
     system_prompt: str = (
         ""
     )
-    action_model_type: str = 'DiT-B'
     chunk_size: int = 32
     sample_num: int = 4
     use_history_obs: bool = True
     history_obs_step: int = 8
-    aux_drop_thresh: float = 0.1
+    auxiliary_drop_thresh: float = 0.1
     max_action_dim: int = 14
     max_state_dim: int = 14
-    
-    past_action_window_size: int = 0
+
     training_mode: str = "action"
 
     num_inference_timesteps: int = 4

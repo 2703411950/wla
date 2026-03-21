@@ -48,6 +48,11 @@ def encode_obs(observation, history_observation):
     
     states = observation["joint_action"]["vector"]
     states = torch.tensor(states)
+    print(111111111111)
+    print(states)
+    states = torch.cat([states[7:], states[:7]])
+    print(222222222222)
+    print(states)
     states = normalize_and_pad(states, norm_stats['observation.state'], max_state_dim).unsqueeze(0)
 
     return input_images, states

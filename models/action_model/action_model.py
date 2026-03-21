@@ -208,13 +208,12 @@ class LayerwiseFlowmatchingActionHead(nn.Module):
         pred_velocity = pred[:, -actions_length:]
         return pred_velocity
 
-    def forward(self, vl_embs_list: list, actions: torch.Tensor, state: torch.Tensor = None):
+    def forward(self, vl_embs_list: list, actions: torch.Tensor, action_mask: torch.Tensor, state: torch.Tensor = None):
         """
         vl_embs: list of torch.Tensor, each shape (B, seq_length, feature_dim)
         actions: shape (B, future_action_window_size, D_action)
         """
         device = actions.device
-        num_layers = len(vl_embs_list)
         B, L, D = vl_embs_list[0].shape
         # Embed noised action trajectory.
         noise = torch.randn(actions.shape, device=actions.device, dtype=actions.dtype)
@@ -256,8 +255,8 @@ class LayerwiseFlowmatchingActionHead(nn.Module):
         # Output processing
         pred_velocity = self._process_output(hidden_states, temb, actions.shape[1])
 
-        # Slice out only the action portion of pred and target.
-        loss = ((pred_velocity - velocity) ** 2).mean()
+        # Slice out only the action portion of pred and target.        
+        loss = (((pred_velocity - velocity) ** 2) * action_mask).mean()
         return loss
 
     @torch.no_grad()

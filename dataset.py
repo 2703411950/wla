@@ -63,12 +63,10 @@ class LeRobotTrainDataset(torch.utils.data.Dataset):
         if "depth" in self.model_args.training_mode and self.primary_depth_key:
             target_depths = item[self.primary_depth_key][1:]
             result["target_depths"] = [self.target_transform(img) for img in target_depths]
-
-        states = item['observation.state']        
-        result["states"] = normalize_and_pad(states, self.norm_stats['observation.state'], self.model_args.max_state_dim)
-        actions = item['action']
-        normalized_actions = normalize_and_pad(actions, self.norm_stats["action"], self.model_args.max_action_dim)
-        result["actions"] = normalized_actions
+      
+        result["states"], _ = normalize_and_pad(item['observation.state'], self.norm_stats['observation.state'], self.model_args.max_state_dim)
+        normalized_actions, action_mask = normalize_and_pad(item['action'], self.norm_stats["action"], self.model_args.max_action_dim)
+        result["actions"], result["action_mask"] = normalized_actions, action_mask
 
         sample_num, chunk_size = self.model_args.sample_num, self.model_args.chunk_size
         limits = torch.arange(0, sample_num + 1, device=normalized_actions.device).unsqueeze(1) * chunk_size // max(1, sample_num)
@@ -80,7 +78,7 @@ class LeRobotTrainDataset(torch.utils.data.Dataset):
         if self.model_args.use_history_obs:
             input_imgs.insert(0, (item[self.primary_image_key][-1], self.auxiliary_image_transform))
 
-        if random.random() >= self.model_args.aux_drop_thresh:
+        if random.random() >= self.model_args.auxiliary_drop_thresh:
             input_imgs += [(item[key], self.auxiliary_image_transform) for key in self.auxiliary_image_key]
 
         null_mask = torch.rand(len(input_imgs)) < 0
@@ -135,12 +133,10 @@ class LeRobotEvalDataset(torch.utils.data.Dataset):
         
         if "depth" in self.model_args.training_mode and self.primary_depth_key:
             result["target_depths"] = item[self.primary_depth_key][1:]
-        
-        states = item['observation.state']
-        result["states"] = normalize_and_pad(states, self.norm_stats['observation.state'], self.model_args.max_state_dim)
 
-        actions = item['action']
-        normalized_actions = normalize_and_pad(actions, self.norm_stats["action"], self.model_args.max_action_dim)
+        result["states"], _ = normalize_and_pad(item['observation.state'], self.norm_stats['observation.state'], self.model_args.max_state_dim)
+        normalized_actions, action_mask = normalize_and_pad(item['action'], self.norm_stats["action"], self.model_args.max_action_dim)
+        result["actions"], result["action_mask"] = normalized_actions, action_mask
         
         sample_num, chunk_size = self.model_args.sample_num, self.model_args.chunk_size
         limits = torch.arange(0, sample_num + 1, device=normalized_actions.device).unsqueeze(1) * chunk_size // max(1, sample_num)
@@ -152,7 +148,7 @@ class LeRobotEvalDataset(torch.utils.data.Dataset):
         if self.model_args.use_history_obs:
             input_imgs.insert(0, (item[self.primary_image_key][-1], self.auxiliary_image_transform))
 
-        if random.random() > self.model_args.aux_drop_thresh:
+        if random.random() > self.model_args.auxiliary_drop_thresh:
             input_imgs += [(item[key], self.auxiliary_image_transform) for key in self.auxiliary_image_key]
 
         result["input_images"] = [
@@ -375,6 +371,11 @@ def _collate_fn(batch, tokenize_func, tokenizer, model_args):
         return_dict["actions"] = torch.stack([
             example["actions"] if isinstance(example["actions"], torch.Tensor) 
             else torch.tensor(example["actions"])
+            for example in batch
+        ])
+        return_dict["action_mask"] = torch.stack([
+            example["action_mask"] if isinstance(example["action_mask"], torch.Tensor) 
+            else torch.tensor(example["action_mask"])
             for example in batch
         ])
         return_dict["states"] = torch.stack([
@@ -789,9 +790,10 @@ def load_robotwin_dataset(data_args, model_args, training_args):
         delta_timestamps[primary_image_key].append(-model_args.history_obs_step / ds_meta.fps)
 
     repo_ids =[
-        os.path.join(data_args.dataset_root_dir, task, cat)
-        for task in next(os.walk(data_args.dataset_root_dir))[1]
-        for cat in ("aloha-agilex_clean_50", "aloha-agilex_randomized_500")
+        # os.path.join(data_args.dataset_root_dir, task, cat)
+        # for task in next(os.walk(data_args.dataset_root_dir))[1]
+        # for cat in ("aloha-agilex_clean_50", "aloha-agilex_randomized_500")
+        "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/datasets/RoboTwin-LeRobot-v3.0/click_bell/aloha-agilex_clean_50"
     ]
 
     dataset = MultiLeRobotDataset(

@@ -29,7 +29,7 @@ class MLLMInContextConfig(PretrainedConfig):
         diffusion_model_id: str = "Efficient-Large-Model/Sana_600M_512px_diffusers",
         in_channels: int = 32,
         input_size: int = 32,
-        num_metaqueries: int = 9,
+        num_metaqueries: int = 32,
         _gradient_checkpointing: bool = True,
         max_input_text_tokens: int = 256,
         connector_num_hidden_layers: int = 12,
@@ -47,12 +47,10 @@ class MLLMInContextConfig(PretrainedConfig):
         self.connector_num_hidden_layers = connector_num_hidden_layers
         self.system_prompt = system_prompt
 
-        self.action_model_type = kwargs.get("action_model_type")
         self.max_action_dim = kwargs.get("max_action_dim")
         self.max_state_dim = kwargs.get("max_state_dim")
         self.chunk_size = kwargs.get("chunk_size")
         self.use_history_obs = kwargs.get("use_history_obs")
-        self.past_action_window_size = kwargs.get("past_action_window_size")
         self.training_mode = kwargs.get("training_mode")
 
 
@@ -63,9 +61,7 @@ class MLLMInContextConfig(PretrainedConfig):
         self.noise_beta_alpha = kwargs.get("noise_beta_alpha")
         self.noise_beta_beta = kwargs.get("noise_beta_beta")
         self.num_timestep_buckets = kwargs.get("num_timestep_buckets")
-        self.noise_s = kwargs.get("noise_s")
-        self.repeated_diffusion_steps = kwargs.get("repeated_diffusion_steps")
-        
+        self.noise_s = kwargs.get("noise_s")        
         self.diffusion_model_cfg = kwargs.get("diffusion_model_cfg", {})
 
 
