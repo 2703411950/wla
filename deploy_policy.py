@@ -15,10 +15,10 @@ from utils.transforms import _make_transform, normalize_and_pad, unnormalize_and
 
 
 norm_file_path = "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth_use_metaquery/configs/norm_stats.json"
-norm_key = "robotwin_all"
+norm_key = "robotwin_click_bell-demo_clean-50"
 history_obs_step = 8
-max_state_dim = 14
-max_action_dim = 14
+max_state_dim = 32
+original_action_dim = 14
 primary_image_size = 256
 auxiliary_image_size = 256
 
@@ -42,18 +42,15 @@ def encode_obs(observation, history_observation):
     input_images = [[
         auxiliary_image_transform(history_head_camera_tensor),
         primary_image_transform(head_camera_tensor),
-        auxiliary_image_transform(left_camera_tensor),
+        # auxiliary_image_transform(left_camera_tensor),
         auxiliary_image_transform(right_camera_tensor),
+        auxiliary_image_transform(left_camera_tensor),
     ]]
     
     states = observation["joint_action"]["vector"]
     states = torch.tensor(states)
-    print(111111111111)
-    print(states)
-    states = torch.cat([states[7:], states[:7]])
-    print(222222222222)
-    print(states)
-    states = normalize_and_pad(states, norm_stats['observation.state'], max_state_dim).unsqueeze(0)
+    states, _ = normalize_and_pad(states, norm_stats['observation.state'], max_state_dim)
+    states = states.unsqueeze(0)
 
     return input_images, states
 
@@ -98,7 +95,7 @@ def eval(TASK_ENV, model, observation, history_observation):
         states=states,
     )
     actions = torch.tensor(actions)
-    actions = unnormalize_and_unpad(actions, norm_stats['action'], max_action_dim)
+    actions = unnormalize_and_unpad(actions, norm_stats['action'], original_action_dim)
 
     target_index = len(actions) - history_obs_step - 1
     # for action in actions:

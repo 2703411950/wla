@@ -128,3 +128,5 @@ checkpoints_robotwin_adjust_bottle_part_action/
 checkpoints_robotwin_all_image_action_old/
 output_robotwin_all_image_action_old/
 output_robotwin_click_bell_image_action/
+output_egodex_image/
+output_robotwin_click_bell_image_action_old/

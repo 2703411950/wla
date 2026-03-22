@@ -76,8 +76,8 @@ class MLLMInContext(PreTrainedModel):
 
         self.mllm_backbone = Qwen3VLForConditionalGeneration.from_pretrained(
             config.mllm_id, 
-            attn_implementation="flash_attention_2",
-            # attn_implementation="eager",
+            # attn_implementation="flash_attention_2",
+            attn_implementation="eager",
             dtype=torch.bfloat16,
         )
         self.mllm_backbone.model.config.use_sliding_window = False
