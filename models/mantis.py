@@ -548,7 +548,11 @@ class Mantis(PreTrainedModel):
             else None
         )
         
-        states = kwargs.get("states", None)        
+        states = kwargs.get("states", None)
+        
+        print(11111111111)
+        torch.set_printoptions(precision=8)
+        print(states)        
         states = states.unsqueeze(1)
 
         mllm_output = self.model.mllm_backbone(

@@ -130,3 +130,6 @@ output_robotwin_all_image_action_old/
 output_robotwin_click_bell_image_action/
 output_egodex_image/
 output_robotwin_click_bell_image_action_old/
+
+output_robotwin_all_image_action_512/
+output_robotwin_all_image_action_wo_history/

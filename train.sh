@@ -61,11 +61,11 @@
 #     > log/mantis_robotwin_adjust_bottle_ablation_action.log 2>&1
 
 # torchrun --nproc-per-node=8 train.py \
-#     --run_name mantis_robotwin_click_bell_image_action \
-#     --config_file robotwin_click_bell_image_action.yaml \
-#     --base_dir ./ \
-#     --logging_dir log \
-#     > log/mantis_robotwin_click_bell_image_action.log 2>&1
+    # --run_name mantis_robotwin_click_bell_image_action \
+    # --config_file robotwin_click_bell_image_action.yaml \
+    # --base_dir ./ \
+    # --logging_dir log \
+    # > log/mantis_robotwin_click_bell_image_action.log 2>&1
 
 # torchrun --nproc-per-node=8 train.py \
 #     --run_name mantis_robotwin_all_image_action \
@@ -74,12 +74,26 @@
 #     --logging_dir log \
 #     > log/robotwin_all_image_action.log 2>&1
 
+# torchrun --nproc-per-node=8 train.py \
+#     --run_name mantis_robotwin_all_image_action_512 \
+#     --config_file robotwin_all_image_action_512.yaml \
+#     --base_dir ./ \
+#     --logging_dir log \
+#     > log/robotwin_all_image_action_512.log 2>&1
+
 torchrun --nproc-per-node=8 train.py \
-    --run_name mantis_egodex_image \
-    --config_file egodex_image.yaml \
+    --run_name mantis_robotwin_all_image_action_wo_history \
+    --config_file robotwin_all_image_action_wo_history.yaml \
     --base_dir ./ \
     --logging_dir log \
-    > log/egodex_image.log 2>&1
+    > log/robotwin_all_image_action_wo_history.log 2>&1
+
+# torchrun --nproc-per-node=8 train.py \
+#     --run_name mantis_egodex_image \
+#     --config_file egodex_image.yaml \
+#     --base_dir ./ \
+#     --logging_dir log \
+#     > log/egodex_image.log 2>&1
 
 # torchrun --nproc-per-node=8 train.py \
 #     --run_name robotwin_video_adjust_bottle_heterog_robot_ablation_image \

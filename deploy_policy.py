@@ -26,11 +26,19 @@ with open(norm_file_path, 'r') as f:
     norm_stats = json.load(f)
 norm_stats = norm_stats[norm_key]
 
+from PIL import Image
+
 def encode_obs(observation, history_observation):
     head_camera_tensor = to_tensor(observation["observation"]["head_camera"]["rgb"])
     left_camera_tensor = to_tensor(observation["observation"]["left_camera"]["rgb"])
     right_camera_tensor = to_tensor(observation["observation"]["right_camera"]["rgb"])
     
+    head_image = Image.fromarray(observation["observation"]["head_camera"]["rgb"])
+    head_image.save(f"/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth_use_metaquery/test_images/head_camera_rgb.png")
+    if history_observation:
+        history_image = Image.fromarray(history_observation["observation"]["head_camera"]["rgb"])
+        history_image.save(f"/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth_use_metaquery/test_images/history_camera_rgb.png")
+
     history_head_camera_tensor = (
         to_tensor(history_observation["observation"]["head_camera"]["rgb"]) 
         if history_observation is not None else head_camera_tensor
@@ -42,9 +50,8 @@ def encode_obs(observation, history_observation):
     input_images = [[
         auxiliary_image_transform(history_head_camera_tensor),
         primary_image_transform(head_camera_tensor),
-        # auxiliary_image_transform(left_camera_tensor),
-        auxiliary_image_transform(right_camera_tensor),
         auxiliary_image_transform(left_camera_tensor),
+        auxiliary_image_transform(right_camera_tensor),
     ]]
     
     states = observation["joint_action"]["vector"]
@@ -95,6 +102,12 @@ def eval(TASK_ENV, model, observation, history_observation):
         states=states,
     )
     actions = torch.tensor(actions)
+    
+    print(2222222222)
+    torch.set_printoptions(precision=8)
+    print(actions[0])
+    print(actions[-1])
+
     actions = unnormalize_and_unpad(actions, norm_stats['action'], original_action_dim)
 
     target_index = len(actions) - history_obs_step - 1

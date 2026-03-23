@@ -790,10 +790,9 @@ def load_robotwin_dataset(data_args, model_args, training_args):
         delta_timestamps[primary_image_key].append(-model_args.history_obs_step / ds_meta.fps)
 
     repo_ids =[
-        # os.path.join(data_args.dataset_root_dir, task, cat)
-        # for task in next(os.walk(data_args.dataset_root_dir))[1]
-        # for cat in ("aloha-agilex_clean_50", "aloha-agilex_randomized_500")
-        "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/datasets/RoboTwin-LeRobot-v3.0/click_bell/aloha-agilex_clean_50"
+        os.path.join(data_args.dataset_root_dir, task, cat)
+        for task in next(os.walk(data_args.dataset_root_dir))[1]
+        for cat in ("aloha-agilex_clean_50", "aloha-agilex_randomized_500")
     ]
 
     dataset = MultiLeRobotDataset(

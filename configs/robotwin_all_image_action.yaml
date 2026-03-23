@@ -13,7 +13,7 @@ modules_to_freeze:
   # - "model.transformer"
   # - "model.connector"
   # - "model.mllm_backbone.model.language_model"
-  # - "model.mllm_backbone.model.visual"
+  - "model.mllm_backbone.model.visual"
   # - "model.mllm_backbone.model.language_model.embed_tokens"
 
 modules_to_unfreeze:
@@ -22,7 +22,7 @@ modules_to_unfreeze:
   - "model.transformer"
   - "model.connector"
   - "model.mllm_backbone.model.language_model"
-  - "model.mllm_backbone.model.visual"
+  # - "model.mllm_backbone.model.visual"
 
 connector_num_hidden_layers: 1
 vae_downsample_f: 32
@@ -41,7 +41,7 @@ lr_scheduler_type: "cosine_with_min_lr"
 per_device_train_batch_size: 32
 warmup_steps: 1000
 # num_train_epochs: 80
-max_steps: 100000
+max_steps: 50000
 eval_steps: 2000
 save_steps: 5000
 
@@ -53,7 +53,7 @@ use_history_obs: true
 history_obs_step: 8
 
 # action model
-num_inference_timesteps: 4
+num_inference_timesteps: 10
 num_target_vision_tokens: 32
 add_pos_embed: True
 max_seq_len: 1024
@@ -85,4 +85,4 @@ unnorm_key: robotwin_all
 output_dir: output_robotwin_all_image_action
 save_dir: checkpoints_robotwin_all_image_action
 save_part_checkpoints: True
-resume_from_checkpoint: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth_use_metaquery/output_robotwin_all_image_action_tmp/mantis_robotwin_all_image_action/checkpoint-20000
+resume_from_checkpoint: null
