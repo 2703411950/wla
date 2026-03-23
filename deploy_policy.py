@@ -15,7 +15,7 @@ from utils.transforms import _make_transform, normalize_and_pad, unnormalize_and
 
 
 norm_file_path = "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth_use_metaquery/configs/norm_stats.json"
-norm_key = "robotwin_click_bell-demo_clean-50"
+norm_key = "robotwin_all"
 history_obs_step = 8
 max_state_dim = 32
 original_action_dim = 14
@@ -102,12 +102,6 @@ def eval(TASK_ENV, model, observation, history_observation):
         states=states,
     )
     actions = torch.tensor(actions)
-    
-    print(2222222222)
-    torch.set_printoptions(precision=8)
-    print(actions[0])
-    print(actions[-1])
-
     actions = unnormalize_and_unpad(actions, norm_stats['action'], original_action_dim)
 
     target_index = len(actions) - history_obs_step - 1

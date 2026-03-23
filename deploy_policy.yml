@@ -4,7 +4,7 @@ task_name: null
 task_config: null
 ckpt_setting: null
 seed: null
-instruction_type: seen
+instruction_type: unseen
 
 # Add Parameters You Need
 
@@ -31,5 +31,5 @@ instruction_type: seen
 # libero all
 # model_id: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth/output_robotwin_all_without_resnet_256/mantis_robotwin_all_without_resnet/checkpoint-22000
 # model_id: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth/output_robotwin_all_with_resnet_256/mantis_robotwin_all_without_resnet/checkpoint-22000
-model_id: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth_use_metaquery/output_robotwin_click_bell_image_action/mantis_robotwin_click_bell_image_action/checkpoint-14000
+model_id: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth_use_metaquery/output_robotwin_all_image_action/mantis_robotwin_all_image_action/checkpoint-10000
 checkpoints_dir: null
