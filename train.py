@@ -22,7 +22,7 @@ from trainer_utils import possible_override_args, find_newest_checkpoint, get_fu
 
 datasets.disable_caching()
 os.environ["WANDB__SERVICE_WAIT"] = "300"
-os.environ["WANDB_PROJECT"] = "Mantis_robotwin_all"
+os.environ["WANDB_PROJECT"] = "Mantis_ablation"
 os.environ["WANDB_MODE"] = "offline"
 import warnings
 warnings.filterwarnings("ignore", category=UserWarning)

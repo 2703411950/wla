@@ -78,7 +78,7 @@ diffusion_model_cfg:
 
 train_datasets: egodex
 eval_dataset: egodex
-dataset_root_dir: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/datasets/EgoDex/subset
+dataset_root_dir: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/datasets/EgoDex/part1
 instruction_folder_path: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth/configs/robotwin_seen_tasks.json
 training_mode: image
 unnorm_key: null

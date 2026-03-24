@@ -135,3 +135,6 @@ output_robotwin_all_image_action_512/
 output_robotwin_all_image_action_wo_history/
 
 test_images/
+output_robotwin_all_image_action_qwen3_4B/
+checkpoints_robotwin_all_image_action_512/
+checkpoints_robotwin_all_image_action_wo_history/

@@ -286,7 +286,7 @@ class MantisTrainer(Trainer):
             logs["loss"] = round(
                 tr_loss_scalar
                 / (self.state.global_step - self._globalstep_last_logged),
-                4,
+                8,
             )
             
             if hasattr(self, "accumulated_loss_dict") and self.accumulated_loss_dict:
@@ -295,7 +295,7 @@ class MantisTrainer(Trainer):
                     avg_loss = round(
                         loss_scalar 
                         / (self.state.global_step - self._globalstep_last_logged),
-                        4,
+                        8,
                     )
                     logs[f"train/{loss_name}"] = avg_loss
                     self.accumulated_loss_dict[loss_name] -= self.accumulated_loss_dict[loss_name]

@@ -1,5 +1,6 @@
 # import packages and module here
 import os
+import cv2
 import sys
 import json
 import torch
@@ -29,15 +30,20 @@ norm_stats = norm_stats[norm_key]
 from PIL import Image
 
 def encode_obs(observation, history_observation):
-    head_camera_tensor = to_tensor(observation["observation"]["head_camera"]["rgb"])
-    left_camera_tensor = to_tensor(observation["observation"]["left_camera"]["rgb"])
-    right_camera_tensor = to_tensor(observation["observation"]["right_camera"]["rgb"])
     
-    head_image = Image.fromarray(observation["observation"]["head_camera"]["rgb"])
-    head_image.save(f"/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth_use_metaquery/test_images/head_camera_rgb.png")
-    if history_observation:
-        history_image = Image.fromarray(history_observation["observation"]["head_camera"]["rgb"])
-        history_image.save(f"/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth_use_metaquery/test_images/history_camera_rgb.png")
+    head_camera = cv2.resize(observation["observation"]["head_camera"]["rgb"], (640, 480))
+    left_camera = cv2.resize(observation["observation"]["left_camera"]["rgb"], (640, 480))
+    right_camera = cv2.resize(observation["observation"]["right_camera"]["rgb"], (640, 480))
+    
+    head_camera_tensor = to_tensor(head_camera)
+    left_camera_tensor = to_tensor(left_camera)
+    right_camera_tensor = to_tensor(right_camera)
+    
+    # head_image = Image.fromarray(observation["observation"]["head_camera"]["rgb"])
+    # head_image.save(f"/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth_use_metaquery/test_images/head_camera_rgb.png")
+    # if history_observation:
+    #     history_image = Image.fromarray(history_observation["observation"]["head_camera"]["rgb"])
+    #     history_image.save(f"/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth_use_metaquery/test_images/history_camera_rgb.png")
 
     history_head_camera_tensor = (
         to_tensor(history_observation["observation"]["head_camera"]["rgb"]) 
@@ -48,7 +54,7 @@ def encode_obs(observation, history_observation):
     auxiliary_image_transform = _make_transform(auxiliary_image_size)
     
     input_images = [[
-        auxiliary_image_transform(history_head_camera_tensor),
+        # auxiliary_image_transform(history_head_camera_tensor),
         primary_image_transform(head_camera_tensor),
         auxiliary_image_transform(left_camera_tensor),
         auxiliary_image_transform(right_camera_tensor),
@@ -82,7 +88,9 @@ def get_model(usr_args):
         )
         mantis_vla.load_state_dict(state_dict)
         
-    mantis_vla = mantis_vla.to(dtype=torch.bfloat16)
+    # mantis_vla = mantis_vla.to(dtype=torch.bfloat16)
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    mantis_vla = mantis_vla.to(device=device, dtype=torch.bfloat16)
 
     return mantis_vla
 
@@ -113,7 +121,7 @@ def eval(TASK_ENV, model, observation, history_observation):
         if i == target_index:
             history_observation = observation
 
-    return history_observation
+    return observation, history_observation
 
 
 
