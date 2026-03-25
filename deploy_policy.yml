@@ -31,5 +31,5 @@ instruction_type: unseen
 # libero all
 # model_id: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth/output_robotwin_all_without_resnet_256/mantis_robotwin_all_without_resnet/checkpoint-22000
 # model_id: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth/output_robotwin_all_with_resnet_256/mantis_robotwin_all_without_resnet/checkpoint-22000
-model_id: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth_use_metaquery/output_robotwin_all_image_action_wo_history/mantis_robotwin_all_image_action_wo_history/checkpoint-45000
+model_id: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth_use_metaquery/output_robotwin_all_image_action_qwen3_4B/mantis_robotwin_all_image_action_qwen3_4B/checkpoint-30000
 checkpoints_dir: null

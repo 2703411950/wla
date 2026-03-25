@@ -75,11 +75,25 @@
 #     > log/robotwin_all_image_action.log 2>&1
 
 torchrun --nproc-per-node=8 train.py \
-    --run_name mantis_robotwin_all_image_action_use_all_hidden_states \
-    --config_file robotwin_all_image_action_use_all_hidden_states.yaml \
+    --run_name mantis_robotwin_all_image_action_continue_action \
+    --config_file robotwin_all_image_action_continue_action.yaml \
     --base_dir ./ \
     --logging_dir log \
-    > log/robotwin_all_image_action_use_all_hidden_states.log 2>&1
+    > log/robotwin_all_image_action_continue_action.log 2>&1
+
+# torchrun --nproc-per-node=8 train.py \
+#     --run_name mantis_robotwin_all_action_qwen3_4B \
+#     --config_file robotwin_all_action_qwen3_4B.yaml \
+#     --base_dir ./ \
+#     --logging_dir log \
+#     > log/robotwin_all_action_qwen3_4B.log 2>&1
+
+# torchrun --nproc-per-node=8 train.py \
+#     --run_name mantis_robotwin_all_image_action_use_all_hidden_states \
+#     --config_file robotwin_all_image_action_use_all_hidden_states.yaml \
+#     --base_dir ./ \
+#     --logging_dir log \
+#     > log/robotwin_all_image_action_use_all_hidden_states.log 2>&1
 
 # torchrun --nproc-per-node=8 train.py \
 #     --run_name mantis_robotwin_all_image_action_qwen3_4B \

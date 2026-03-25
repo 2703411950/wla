@@ -27,8 +27,6 @@ with open(norm_file_path, 'r') as f:
     norm_stats = json.load(f)
 norm_stats = norm_stats[norm_key]
 
-from PIL import Image
-
 def encode_obs(observation, history_observation):
     
     head_camera = cv2.resize(observation["observation"]["head_camera"]["rgb"], (640, 480))
@@ -54,7 +52,7 @@ def encode_obs(observation, history_observation):
     auxiliary_image_transform = _make_transform(auxiliary_image_size)
     
     input_images = [[
-        # auxiliary_image_transform(history_head_camera_tensor),
+        auxiliary_image_transform(history_head_camera_tensor),
         primary_image_transform(head_camera_tensor),
         auxiliary_image_transform(left_camera_tensor),
         auxiliary_image_transform(right_camera_tensor),

@@ -9,10 +9,6 @@ model_path = "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/poli
 mantis = Mantis.from_pretrained(
     model_path,
 )
-mantis.
-
-
-
 # mantis.save_pretrained("save_dir")
 
 

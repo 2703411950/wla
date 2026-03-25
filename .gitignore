@@ -138,3 +138,9 @@ test_images/
 output_robotwin_all_image_action_qwen3_4B/
 checkpoints_robotwin_all_image_action_512/
 checkpoints_robotwin_all_image_action_wo_history/
+
+checkpoint-35000/
+output_mantis_robotwin_all_image_action_use_all_hidden_states/
+checkpoints_robotwin_all_image_action_qwen3_4B/
+checkpoints_robotwin_all_action_qwen3_4B/
+output_robotwin_all_action_qwen3_4B/

@@ -82,7 +82,7 @@ dataset_root_dir: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/datasets/
 instruction_folder_path: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth/configs/robotwin_seen_tasks.json
 training_mode: image_action
 unnorm_key: robotwin_all
-output_dir: output_robotwin_all_image_action
-save_dir: checkpoints_robotwin_all_image_action
+output_dir: output_robotwin_all_image_action_use_all_hidden_states
+save_dir: checkpoints_robotwin_all_image_action_use_all_hidden_states
 save_part_checkpoints: True
 resume_from_checkpoint: null
