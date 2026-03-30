@@ -1,11 +1,26 @@
 from diffusers import SanaTransformer2DModel
 import torch
+import os
+import sys
 from torch import nn
+sys.path.append(os.getcwd())
+from models.mantis import Mantis
 
-transformer = SanaTransformer2DModel.from_pretrained(
-    "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/.cache/models/Sana_600M_512px_diffusers",
-    subfolder="transformer_old",     
+mantis = Mantis.from_pretrained(
+    "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/lzh/egodex_all_data_ckpt/checkpoint-90000",
 )
+
+transformer = mantis.model.transformer
+
+print(type(transformer.proj_out.weight))
+print(type(transformer.proj_out.weight.data))
+print(transformer.proj_out.weight.shape)
+print(transformer.proj_out.weight.data.shape)
+
+print(type(transformer.proj_out.bias))
+print(type(transformer.proj_out.bias.data))
+print(transformer.proj_out.bias.shape)
+print(transformer.proj_out.bias.data.shape)
 
 transformer.patch_embed.proj.in_channels = 64
 transformer.patch_embed.in_channels = 64
@@ -56,4 +71,5 @@ print(type(transformer.proj_out.bias.data))
 print(transformer.proj_out.bias.shape)
 print(transformer.proj_out.bias.data.shape)
 
-transformer.save_pretrained("/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/.cache/new_sana")
+mantis.model.transformer = transformer
+mantis.save_pretrained("/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/.cache/models/Mantis_90000")

@@ -1,11 +1,11 @@
 #!/bin/bash
 
 policy_name=Mantis_flow_depth_use_metaquery # [TODO] 
-task_name=${1}
-task_config=${2}
-ckpt_setting=${3}
-seed=${4}
-gpu_id=${5}
+task_name=${1} # place_bread_basket
+task_config=${2} # demo_clean / demo_randomized
+ckpt_setting=${3} # Mantis_flow_depth_use_metaquery
+seed=${4} # 0 
+gpu_id=${5} # 0
 # [TODO] add parameters here
 
 export CUDA_VISIBLE_DEVICES=${gpu_id}

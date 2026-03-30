@@ -196,13 +196,16 @@ class Mantis(PreTrainedModel):
             )
             noisy_latents = (1.0 - sigmas) * latents + sigmas * noise
             
-            action_cond_features = self.model.action_encoder(action_cond)
+            if "raw_action" in self.config.action_condition_type:
+                action_cond_features = self.model.action_encoder(action_cond)
+            elif "learnable_action_token" in self.config.action_condition_type:
+                action_cond_features = self.model.learnable_action_token * action_cond
+    
             prompt_embeds, attention_mask = self.model.encode_condition(
                 input_ids=input_ids,
                 attention_mask=attention_mask,
                 mllm_output=mllm_output,
                 action_cond_features=action_cond_features,
-                
             )
 
             model_pred = self.model(
@@ -233,7 +236,7 @@ class Mantis(PreTrainedModel):
                 mllm_output=mllm_output, 
             )
 
-            repeated_diffusion_steps = 2
+            repeated_diffusion_steps = 4
             actions_repeated = actions.repeat(repeated_diffusion_steps, 1, 1)
             action_mask_repeated = action_mask.repeat(repeated_diffusion_steps, 1, 1)
             action_prompt_embeds_repeated = [h.repeat(repeated_diffusion_steps, 1, 1) for h in action_prompt_embeds]
@@ -252,7 +255,7 @@ class Mantis(PreTrainedModel):
             language_loss = language_outputs.loss
 
         loss_config = {
-            "image_loss": (image_loss, 0.1),
+            "image_loss": (image_loss, 0.01),
             "action_loss": (action_loss, 1.0),
             "language_loss": (language_loss, 0.005)
         }
@@ -435,7 +438,11 @@ class Mantis(PreTrainedModel):
             output_hidden_states=True,
         )
 
-        action_cond_features = self.model.action_encoder(action_cond) if action_cond is not None else None
+        if "raw_action" in self.config.action_condition_type:
+            action_cond_features = self.model.action_encoder(action_cond) if action_cond is not None else None
+        elif "learnable_action_token" in self.config.action_condition_type:
+            action_cond_features = action_cond * self.model.learnable_action_token if action_cond is not None else None
+
         prompt_embeds, attention_mask = self.model.encode_condition(
             input_ids=input_ids,
             attention_mask=attention_mask,

@@ -4,18 +4,13 @@ import sys
 import torch
 sys.path.append(os.getcwd())
 from models.mantis import Mantis
+from diffusers import SanaTransformer2DModel
 
-model_path = "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth_use_metaquery/output_robotwin_all_image_action_old/mantis_robotwin_all_image_action/checkpoint-210000"
+model_path = "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/lzh/checkpoint-28112"
 mantis = Mantis.from_pretrained(
     model_path,
 )
-# mantis.save_pretrained("save_dir")
-
-
-
-
-
-
+mantis.save_pretrained("/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/cache_models/robotwin_stack_bowls_three_eef_image_action_lr1e-4/checkpoint-30000")
 
 
 

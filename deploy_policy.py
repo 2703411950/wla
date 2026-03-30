@@ -15,7 +15,7 @@ from models.mantis import Mantis
 from utils.transforms import _make_transform, normalize_and_pad, unnormalize_and_unpad
 
 
-norm_file_path = "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth_use_metaquery/configs/norm_stats.json"
+norm_file_path = "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/configs/norm_stats.json"
 norm_key = "robotwin_all"
 history_obs_step = 8
 max_state_dim = 32
@@ -29,9 +29,13 @@ norm_stats = norm_stats[norm_key]
 
 def encode_obs(observation, history_observation):
     
-    head_camera = cv2.resize(observation["observation"]["head_camera"]["rgb"], (640, 480))
-    left_camera = cv2.resize(observation["observation"]["left_camera"]["rgb"], (640, 480))
-    right_camera = cv2.resize(observation["observation"]["right_camera"]["rgb"], (640, 480))
+    # head_camera = cv2.resize(observation["observation"]["head_camera"]["rgb"], (640, 480))
+    # left_camera = cv2.resize(observation["observation"]["left_camera"]["rgb"], (640, 480))
+    # right_camera = cv2.resize(observation["observation"]["right_camera"]["rgb"], (640, 480))
+    
+    head_camera = observation["observation"]["head_camera"]["rgb"]
+    left_camera = observation["observation"]["left_camera"]["rgb"]
+    right_camera = observation["observation"]["right_camera"]["rgb"]
     
     head_camera_tensor = to_tensor(head_camera)
     left_camera_tensor = to_tensor(left_camera)
@@ -119,7 +123,7 @@ def eval(TASK_ENV, model, observation, history_observation):
         if i == target_index:
             history_observation = observation
 
-    return observation, history_observation
+    return history_observation
 
 
 

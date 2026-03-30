@@ -34,6 +34,7 @@ class MLLMInContextConfig(PretrainedConfig):
         max_input_text_tokens: int = 256,
         connector_num_hidden_layers: int = 12,
         system_prompt: str = "",
+        action_condition_type: str = "action_condition_type",
         **kwargs,
     ):
         super().__init__()
@@ -46,6 +47,7 @@ class MLLMInContextConfig(PretrainedConfig):
         self.max_input_text_tokens = max_input_text_tokens
         self.connector_num_hidden_layers = connector_num_hidden_layers
         self.system_prompt = system_prompt
+        self.action_condition_type = action_condition_type
 
         self.max_action_dim = kwargs.get("max_action_dim")
         self.max_state_dim = kwargs.get("max_state_dim")
@@ -64,7 +66,6 @@ class MLLMInContextConfig(PretrainedConfig):
         self.noise_s = kwargs.get("noise_s")        
         self.diffusion_model_cfg = kwargs.get("diffusion_model_cfg", {})
 
-
 class MLLMInContext(PreTrainedModel):
     def __init__(
         self,
@@ -76,8 +77,8 @@ class MLLMInContext(PreTrainedModel):
 
         self.mllm_backbone = Qwen3VLForConditionalGeneration.from_pretrained(
             config.mllm_id, 
-            # attn_implementation="flash_attention_2",
-            attn_implementation="eager",
+            attn_implementation="flash_attention_2",
+            # attn_implementation="eager",
             dtype=torch.bfloat16,
         )
         self.mllm_backbone.model.config.use_sliding_window = False
@@ -177,18 +178,6 @@ class MLLMInContext(PreTrainedModel):
             num_vl_layers=self.mllm_backbone.config.text_config.num_hidden_layers,
             vl_hidden_dim=self.mllm_hidden_size,
         )
-        
-        # self.state_encoder = nn.Sequential(
-        #     nn.Linear(self.config.max_state_dim, 1024),
-        #     nn.ReLU(),
-        #     nn.Linear(1024, self.mllm_hidden_size)
-        # )
-        
-        self.action_encoder = nn.Sequential(
-            nn.Linear(self.config.max_action_dim, 1024),
-            nn.ReLU(),
-            nn.Linear(1024, self.mllm_hidden_size)
-        )
 
         if config._gradient_checkpointing:
             try:
@@ -200,7 +189,15 @@ class MLLMInContext(PreTrainedModel):
                     if isinstance(module, Qwen2Encoder):
                         module.gradient_checkpointing_enable({"use_reentrant": False})
             self.transformer.enable_gradient_checkpointing()
-
+        
+        if "raw_action" in self.config.action_condition_type:
+            self.action_encoder = nn.Sequential(
+                nn.Linear(self.config.max_action_dim, 1024),
+                nn.ReLU(),
+                nn.Linear(1024, self.mllm_hidden_size)
+            )
+        elif "learnable_action_token" in self.config.action_condition_type:
+            self.learnable_action_token = nn.Parameter(torch.randn(1, self.config.chunk_size, self.mllm_hidden_size))
 
     def get_tokenizer(self):
         return self.tokenizer

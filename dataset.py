@@ -69,10 +69,15 @@ class LeRobotTrainDataset(torch.utils.data.Dataset):
         result["actions"], result["action_mask"] = normalized_actions, action_mask
 
         sample_num, chunk_size = self.model_args.sample_num, self.model_args.chunk_size
-        limits = torch.arange(0, sample_num + 1, device=normalized_actions.device).unsqueeze(1) * chunk_size // max(1, sample_num)
-        result["action_cond"] = normalized_actions.unsqueeze(0) * (
-            torch.arange(normalized_actions.shape[0], device=normalized_actions.device) < limits
-        ).unsqueeze(-1)
+        
+        if "raw_action" in self.model_args.action_condition_type:
+            limits = torch.arange(0, sample_num + 1, device=normalized_actions.device).unsqueeze(1) * chunk_size // max(1, sample_num)
+            result["action_cond"] = normalized_actions.unsqueeze(0) * (
+                torch.arange(normalized_actions.shape[0], device=normalized_actions.device) < limits
+            ).unsqueeze(-1)
+        elif "learnable_action_token" in self.model_args.action_condition_type:
+            limits = torch.arange(1, sample_num + 1, dtype=torch.float32).unsqueeze(1) * chunk_size // sample_num
+            result["action_cond"] = (torch.arange(chunk_size, dtype=torch.float32) < limits).unsqueeze(-1)
 
         input_imgs = [(item[self.primary_image_key][0], self.primary_image_transform)]
         if self.model_args.use_history_obs:
@@ -139,10 +144,14 @@ class LeRobotEvalDataset(torch.utils.data.Dataset):
         result["actions"], result["action_mask"] = normalized_actions, action_mask
         
         sample_num, chunk_size = self.model_args.sample_num, self.model_args.chunk_size
-        limits = torch.arange(0, sample_num + 1, device=normalized_actions.device).unsqueeze(1) * chunk_size // max(1, sample_num)
-        result["action_cond"] = normalized_actions.unsqueeze(0) * (
-            torch.arange(normalized_actions.shape[0], device=normalized_actions.device) < limits
-        ).unsqueeze(-1)
+        if "raw_action" in self.model_args.action_condition_type:
+            limits = torch.arange(0, sample_num + 1, device=normalized_actions.device).unsqueeze(1) * chunk_size // max(1, sample_num)
+            result["action_cond"] = normalized_actions.unsqueeze(0) * (
+                torch.arange(normalized_actions.shape[0], device=normalized_actions.device) < limits
+            ).unsqueeze(-1)
+        elif "learnable_action_token" in self.model_args.action_condition_type:
+            limits = torch.arange(1, sample_num + 1, dtype=torch.float32).unsqueeze(1) * chunk_size // sample_num
+            result["action_cond"] = (torch.arange(chunk_size, dtype=torch.float32) < limits).unsqueeze(-1)
 
         input_imgs = [(item[self.primary_image_key][0], self.primary_image_transform)]
         if self.model_args.use_history_obs:
@@ -768,7 +777,16 @@ def load_aloha_dataset(data_args, model_args, training_args):
 
 
 def load_robotwin_dataset(data_args, model_args, training_args):
-    ds_meta = LeRobotDatasetMetadata("/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/datasets/RoboTwin-LeRobot-v3.0/click_bell/aloha-agilex_clean_50")
+    ds_meta_dir = data_args.dataset_root_dir
+    while not os.path.isdir(os.path.join(ds_meta_dir, "meta")):
+        sub_dirs = [
+            os.path.join(ds_meta_dir, d) 
+            for d in os.listdir(ds_meta_dir) 
+            if os.path.isdir(os.path.join(ds_meta_dir, d))
+        ]
+        ds_meta_dir = sub_dirs[0]
+    
+    ds_meta = LeRobotDatasetMetadata(ds_meta_dir)
     primary_image_key, left_wrist_image_key, right_wrist_image_key = \
         ds_meta.camera_keys[0], ds_meta.camera_keys[1], ds_meta.camera_keys[2]
         
@@ -779,35 +797,35 @@ def load_robotwin_dataset(data_args, model_args, training_args):
         norm_stats = json.load(f)
     norm_stats = norm_stats[data_args.unnorm_key]
 
-    common_ts = [0, model_args.chunk_size / ds_meta.fps] + \
-        [model_args.chunk_size * i / (model_args.sample_num * ds_meta.fps) for i in range(1, model_args.sample_num + 1)]
+    common_ts = [0] + [
+        model_args.chunk_size * i / (model_args.sample_num * ds_meta.fps) 
+        for i in range(1, model_args.sample_num + 1)
+    ]
+
+    if "raw_action" in model_args.action_condition_type:
+        common_ts.insert(1, model_args.chunk_size / ds_meta.fps)
+    if model_args.use_history_obs:
+        common_ts.append(-model_args.history_obs_step / ds_meta.fps)
 
     delta_timestamps = {
         primary_image_key: list(common_ts),
         "action": [t / ds_meta.fps for t in range(model_args.chunk_size)],
     }
-    if model_args.use_history_obs:
-        delta_timestamps[primary_image_key].append(-model_args.history_obs_step / ds_meta.fps)
 
-    repo_ids =[
-        os.path.join(data_args.dataset_root_dir, task, cat)
-        for task in next(os.walk(data_args.dataset_root_dir))[1]
-        for cat in ("aloha-agilex_clean_50", "aloha-agilex_randomized_500")
-    ]
+    if os.path.isdir(os.path.join(data_args.dataset_root_dir, "meta")):
+        repo_ids = [data_args.dataset_root_dir]
+    else:
+        repo_ids = [
+            os.path.join(data_args.dataset_root_dir, task, cat)
+            for task in next(os.walk(data_args.dataset_root_dir))[1]
+            for cat in ("aloha-agilex_clean_50", "aloha-agilex_randomized_500")
+        ]
 
     dataset = MultiLeRobotDataset(
         repo_ids=repo_ids,
         delta_timestamps=delta_timestamps,
         video_backend="pyav"
     )
-    
-    # repo_id = "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/datasets/RoboTwin-LeRobot-v3.0/adjust_bottle/aloha-agilex_clean_50"
-    # dataset = LeRobotDataset(
-    #     repo_id=repo_id,
-    #     delta_timestamps=delta_timestamps,
-    #     episodes=[0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-    #     video_backend="pyav"
-    # )
 
     with open(model_args.instruction_folder_path, 'r', encoding='utf-8') as f:
         instruction_dict = json.load(f)

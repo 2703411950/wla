@@ -1,9 +1,9 @@
 _gradient_checkpointing: True
-vae_id: "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/.cache/models/Sana_600M_512px_diffusers"
-noise_scheduler_id: "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/.cache/models/Sana_600M_512px_diffusers"
-scheduler_id: "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/.cache/models/Sana_600M_512px_diffusers"
-mllm_id: "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/.cache/models/RynnBrain-2B"
-diffusion_model_id: "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/.cache/models/Sana_600M_512px_diffusers"
+vae_id: "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/.cache/models/Sana_600M_512px_diffusers"
+noise_scheduler_id: "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/.cache/models/Sana_600M_512px_diffusers"
+scheduler_id: "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/.cache/models/Sana_600M_512px_diffusers"
+mllm_id: "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/.cache/models/RynnBrain-2B"
+diffusion_model_id: "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/.cache/models/Sana_600M_512px_diffusers"
 deepspeed: configs/zero1.json
 norm_stats_path: configs/norm_stats.json
 
@@ -33,7 +33,7 @@ primary_image_size: 256
 auxiliary_image_size: 256
 auxiliary_drop_thresh: 0.0
 
-learning_rate: 0.00005
+learning_rate: 0.0001
 lr_scheduler_kwargs:
   min_lr: 0.00001
 lr_scheduler_type: "cosine_with_min_lr"
@@ -41,7 +41,7 @@ lr_scheduler_type: "cosine_with_min_lr"
 per_device_train_batch_size: 32
 warmup_steps: 1000
 # num_train_epochs: 80
-max_steps: 50000
+max_steps: 30000
 eval_steps: 2000
 save_steps: 5000
 
@@ -78,11 +78,11 @@ diffusion_model_cfg:
 
 train_datasets: robotwin
 eval_dataset: robotwin
-dataset_root_dir: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/datasets/RoboTwin-LeRobot-v3.0
-instruction_folder_path: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth/configs/robotwin_seen_tasks.json
+dataset_root_dir: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/datasets/robotwin_lerobot_stack_bowls_three_eef/lerobot_robotwin_eef_clean_50/stack_bowls_three-demo_clean_collect_200-50
+instruction_folder_path: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/configs/robotwin_seen_tasks.json
 training_mode: image_action
-unnorm_key: robotwin_all
-output_dir: output_robotwin_all_image_action_use_all_hidden_states
-save_dir: checkpoints_robotwin_all_image_action_use_all_hidden_states
+unnorm_key: robotwin_stack_bowls_three-demo_clean-50_eef
+output_dir: output_robotwin_stack_bowls_three_eef_image_action_lr1e-4_weight_decay_001
+save_dir: checkpoints_robotwin_stack_bowls_three_eef_image_action_lr1e-4_weight_decay_001
 save_part_checkpoints: True
 resume_from_checkpoint: null
