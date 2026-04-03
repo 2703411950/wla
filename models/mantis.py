@@ -236,7 +236,7 @@ class Mantis(PreTrainedModel):
                 mllm_output=mllm_output, 
             )
 
-            repeated_diffusion_steps = 4
+            repeated_diffusion_steps = self.config.repeated_diffusion_steps
             actions_repeated = actions.repeat(repeated_diffusion_steps, 1, 1)
             action_mask_repeated = action_mask.repeat(repeated_diffusion_steps, 1, 1)
             action_prompt_embeds_repeated = [h.repeat(repeated_diffusion_steps, 1, 1) for h in action_prompt_embeds]

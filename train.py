@@ -22,7 +22,7 @@ from trainer_utils import possible_override_args, find_newest_checkpoint, get_fu
 
 datasets.disable_caching()
 os.environ["WANDB__SERVICE_WAIT"] = "300"
-os.environ["WANDB_PROJECT"] = "Mantis_single_task"
+os.environ["WANDB_PROJECT"] = "Mantis_robotwin_all"
 os.environ["WANDB_MODE"] = "offline"
 import warnings
 warnings.filterwarnings("ignore", category=UserWarning)
@@ -134,8 +134,8 @@ class TrainingArguments(transformers.TrainingArguments):
     gradient_accumulation_steps: int = 1
     optim: str = "adamw_torch"
     learning_rate: float = 1e-4
-    # weight_decay: float = 1.0e-08
-    weight_decay: float = 0.01
+    weight_decay: float = 1.0e-08
+    # weight_decay: float = 0.01
     adam_beta1: float = 0.9
     adam_beta2: float = 0.95
     adam_epsilon: float = 1e-8

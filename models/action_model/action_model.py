@@ -136,8 +136,6 @@ class LayerwiseFlowmatchingActionHead(nn.Module):
             input_dim=self.input_embedding_dim,
             output_dim=self.action_dim,
         )
-        self.future_tokens = nn.Embedding(config.num_target_vision_tokens, self.input_embedding_dim)
-        nn.init.normal_(self.future_tokens.weight, mean=0.0, std=0.02)
 
         if config.add_pos_embed:
             self.position_embedding = nn.Embedding(config.max_seq_len, self.input_embedding_dim)
@@ -150,7 +148,8 @@ class LayerwiseFlowmatchingActionHead(nn.Module):
 
     def sample_time(self, batch_size, device, dtype):
         sample = self.beta_dist.sample([batch_size]).to(device, dtype=dtype)
-        return (self.config.noise_s - sample) / self.config.noise_s
+        # return (self.config.noise_s - sample) / self.config.noise_s
+        return self.config.noise_s * (1 - sample)
 
     def prepare_input(self, batch: dict) -> BatchFeature:
         return BatchFeature(data=batch)
@@ -198,12 +197,12 @@ class LayerwiseFlowmatchingActionHead(nn.Module):
         Returns:
             pred_velocity: Tensor of shape (B, T, action_dim)
         """
-        conditioning = temb
-        shift, scale = self.model.proj_out_1(F.silu(conditioning)).chunk(2, dim=1)
-        hidden_states = self.model.norm_out(hidden_states) * (1 + scale[:, None]) + shift[:, None]
+        # scale, shift = self.model.proj_out_1(F.silu(temb)).chunk(2, dim=1)
+        # hidden_states = self.model.norm_out(hidden_states) * (1 + scale[:, None]) + shift[:, None]
 
-        action_features = self.model.proj_out_2(hidden_states)
-
+        # action_features = self.model.proj_out_2(hidden_states)
+        
+        action_features = self.model.norm_out(hidden_states)
         pred = self.action_decoder(action_features)
         pred_velocity = pred[:, -actions_length:]
         return pred_velocity
@@ -236,15 +235,8 @@ class LayerwiseFlowmatchingActionHead(nn.Module):
             pos_embs = self.position_embedding(pos_ids).unsqueeze(0)
             action_features = action_features + pos_embs
 
-        # state and action embedding along sequence dimension.
-        future_tokens = self.future_tokens.weight.unsqueeze(0).expand(B, -1, -1)
-        
-        # state_features shape: torch.Size([16, 1, 2048])
-        # future_tokens shape: torch.Size([16, 32, 2048])
-        # action_features shape: torch.Size([16, 32, 2048])
-        
-        saction_embs = torch.cat((state_features, future_tokens, action_features), dim=1) \
-            if state_features is not None else torch.cat((future_tokens, action_features), dim=1)
+        saction_embs = torch.cat((state_features, action_features), dim=1) \
+            if state_features is not None else torch.cat((action_features), dim=1)
         
         # Encode timesteps
         temb = self.model.timestep_encoder(t_discretized)
@@ -256,7 +248,11 @@ class LayerwiseFlowmatchingActionHead(nn.Module):
         pred_velocity = self._process_output(hidden_states, temb, actions.shape[1])
 
         # Slice out only the action portion of pred and target.        
-        loss = (((pred_velocity - velocity) ** 2) * action_mask).mean()
+        # loss = (((pred_velocity - velocity) ** 2) * action_mask).mean()
+        
+        loss = F.mse_loss(pred_velocity, velocity, reduction='none')
+        loss = (loss * action_mask).sum() / action_mask.sum()
+
         return loss
 
     @torch.no_grad()
@@ -292,12 +288,11 @@ class LayerwiseFlowmatchingActionHead(nn.Module):
                 pos_ids = torch.arange(action_features.shape[1], dtype=torch.long, device=device)
                 pos_embs = self.position_embedding(pos_ids).unsqueeze(0)
                 action_features = action_features + pos_embs
-
-            future_tokens = self.future_tokens.weight.unsqueeze(0).expand(batch_size, -1, -1)
+            
             sa_embs = (
-                torch.cat((state_features, future_tokens, action_features), dim=1)
+                torch.cat((state_features, action_features), dim=1)
                 if state_features is not None
-                else torch.cat((future_tokens, action_features), dim=1)
+                else torch.cat((action_features), dim=1)
             )
 
             # Encode timestep

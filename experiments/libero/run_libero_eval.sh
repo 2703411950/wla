@@ -4,7 +4,7 @@
 
 python experiments/libero/run_libero_eval.py \
     --task_suite_name libero_spatial \
-    --model_family mantis_flow \
+    --model_family mantis_flow_depth_metaquery \
     --model_id /inspire/qb-ilm/project/advanced-machine-learning-and-deep-learning-applications/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow/output_libero_all/mantis_libero_all_image_action/checkpoint-30000 \
     --run_id_note None \
     --use_wandb False \

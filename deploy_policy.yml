@@ -32,5 +32,7 @@ instruction_type: unseen
 # model_id: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth/output_robotwin_all_without_resnet_256/mantis_robotwin_all_without_resnet/checkpoint-22000
 # model_id: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth/output_robotwin_all_with_resnet_256/mantis_robotwin_all_without_resnet/checkpoint-22000
 # model_id: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/output_robotwin_place_bread_basket_image_action/robotwin_place_bread_basket_image_action/checkpoint-30000
-model_id: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/output_robotwin_all_image_action/mantis_robotwin_all_image_action/checkpoint-35000
+# model_id: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/output_robotwin_all_image_action/mantis_robotwin_all_image_action/checkpoint-35000
+# model_id: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/output_robotwin_place_bread_basket_with_human_video_image_action/robotwin_place_bread_basket_with_human_video_image_action/checkpoint-25000
+model_id: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/output_robotwin_all_image_action_norm/mantis_robotwin_all_image_action_norm/checkpoint-15000
 checkpoints_dir: null

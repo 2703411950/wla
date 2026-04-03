@@ -6,7 +6,7 @@ sys.path.append(os.getcwd())
 from models.mantis import Mantis
 from diffusers import SanaTransformer2DModel
 
-model_path = "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/lzh/checkpoint-28112"
+model_path = "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/cache_models/checkpoints_robotwin_all_image_action_100k_step_old-50000"
 mantis = Mantis.from_pretrained(
     model_path,
 )

@@ -32,16 +32,17 @@ target_image_size: 512
 primary_image_size: 256
 auxiliary_image_size: 256
 auxiliary_drop_thresh: 0.0
+repeated_diffusion_steps: 16
 
-learning_rate: 0.0001
+learning_rate: 0.00005
 lr_scheduler_kwargs:
-  min_lr: 0.00001
+  min_lr: 0.000001
 lr_scheduler_type: "cosine_with_min_lr"
 
 per_device_train_batch_size: 32
 warmup_steps: 1000
 # num_train_epochs: 5
-max_steps: 100000
+max_steps: 50000
 eval_steps: 2000
 save_steps: 5000
 
@@ -55,14 +56,14 @@ sample_num: 0
 
 # action model
 num_inference_timesteps: 10
-num_target_vision_tokens: 32
+num_target_vision_tokens: 0
 add_pos_embed: True
 max_seq_len: 1024
 noise_beta_alpha: 1.5
 noise_beta_beta: 1.0
 num_timestep_buckets: 1000
 noise_s: 0.999
-repeated_diffusion_steps: 2
+repeated_diffusion_steps: 16
 
 diffusion_model_cfg:
   num_layers: 28

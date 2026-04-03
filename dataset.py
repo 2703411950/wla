@@ -27,7 +27,6 @@ class LeRobotTrainDataset(torch.utils.data.Dataset):
         auxiliary_image_size,
         primary_image_key,
         auxiliary_image_key,
-        task_map,
         norm_stats,
         model_args,
         language_dataset=None,
@@ -39,7 +38,6 @@ class LeRobotTrainDataset(torch.utils.data.Dataset):
         self.primary_image_key = primary_image_key
         self.primary_depth_key = primary_depth_key
         self.auxiliary_image_key = auxiliary_image_key
-        self.task_map = task_map
         self.norm_stats = norm_stats
         self.model_args = model_args
         self.language_dataset = language_dataset
@@ -52,8 +50,12 @@ class LeRobotTrainDataset(torch.utils.data.Dataset):
     
     def __getitem__(self, idx):
         item = self.dataset[idx]
-
-        caption = "" if random.random() < 0.05 else random.choice(self.instruction_dict[item["task"]])
+        
+        caption = "" if random.random() < 0.05 else (
+            random.choice(self.instruction_dict[item["task"]])
+            if self.instruction_dict else item["task"]
+        )
+        
         result = {'caption': caption}
         
         images = item[self.primary_image_key]
@@ -107,7 +109,6 @@ class LeRobotEvalDataset(torch.utils.data.Dataset):
         auxiliary_image_size,
         primary_image_key,
         auxiliary_image_key,
-        task_map,
         norm_stats,
         model_args,
         instruction_dict,
@@ -117,7 +118,6 @@ class LeRobotEvalDataset(torch.utils.data.Dataset):
         self.primary_image_key = primary_image_key
         self.primary_depth_key = primary_depth_key
         self.auxiliary_image_key = auxiliary_image_key
-        self.task_map = task_map
         self.norm_stats = norm_stats
         self.model_args = model_args
         self.instruction_dict = instruction_dict
@@ -130,7 +130,8 @@ class LeRobotEvalDataset(torch.utils.data.Dataset):
     def __getitem__(self, idx):
         item = self.dataset[idx]
         
-        caption = random.choice(self.instruction_dict[item["task"]])
+        caption = random.choice(self.instruction_dict[item["task"]]) if self.instruction_dict else item["task"]
+        
         result = {'caption': caption}
 
         images = item[self.primary_image_key]
@@ -495,74 +496,48 @@ def get_train_datasets(data_args, training_args, model_args, tokenize_func, toke
         gt_depths = None
         
 
-    elif "droid" in data_args.train_datasets:
-        train_dataset, task_map, norm_stats, primary_image_key, auxiliary_image_key = load_droid_dataset(data_args, model_args, training_args)
-        random.seed(training_args.data_seed)
-        eval_dataset = torch.utils.data.Subset(
-            train_dataset,
-            random.sample(range(len(train_dataset)), training_args.world_size)
-        )
-
-        language_dataset = load_language_dataset(data_args, training_args) if "language" in model_args.training_mode else None
-
-        train_dataset = LeRobotTrainDataset(
-            base_dataset=train_dataset,
-            target_transform=target_transform,
-            primary_image_size=data_args.primary_image_size,
-            auxiliary_image_size=data_args.auxiliary_image_size,
-            primary_image_key=primary_image_key,
-            auxiliary_image_key=auxiliary_image_key,
-            task_map=task_map,
-            norm_stats=norm_stats,
-            model_args=model_args,
-            language_dataset=language_dataset
-        )
-        eval_dataset = LeRobotEvalDataset(
-            base_dataset=eval_dataset,
-            primary_image_size=data_args.primary_image_size,
-            auxiliary_image_size=data_args.auxiliary_image_size,
-            primary_image_key=primary_image_key,
-            auxiliary_image_key=auxiliary_image_key,
-            task_map=task_map,
-            norm_stats=norm_stats,
-            model_args=model_args,
-        )
-
-        src_images = [ground_truth_transform(sample["input_images"][0]) for sample in eval_dataset]
-        gt_images = [ground_truth_transform(sample["target_images"]) for sample in eval_dataset]
-    
     elif "libero" in data_args.train_datasets:
-        train_dataset, task_map, norm_stats, primary_image_key, auxiliary_image_key = load_libero_dataset(data_args, model_args, training_args)
+        train_dataset, norm_stats, primary_image_key, auxiliary_image_key = load_libero_dataset(data_args, model_args, training_args)
         random.seed(training_args.data_seed)
         eval_dataset = torch.utils.data.Subset(
             train_dataset,
             random.sample(range(len(train_dataset)), training_args.world_size)
         )
-
+        
         train_dataset = LeRobotTrainDataset(
             base_dataset=train_dataset,
             target_transform=target_transform,
             primary_image_size=data_args.primary_image_size,
             auxiliary_image_size=data_args.auxiliary_image_size,
             primary_image_key=primary_image_key,
+            primary_depth_key=None,
             auxiliary_image_key=auxiliary_image_key,
-            task_map=task_map,
             norm_stats=norm_stats,
             model_args=model_args,
+            language_dataset=None,
+            instruction_dict=None
         )
+        
         eval_dataset = LeRobotEvalDataset(
             base_dataset=eval_dataset,
             primary_image_size=data_args.primary_image_size,
             auxiliary_image_size=data_args.auxiliary_image_size,
             primary_image_key=primary_image_key,
+            primary_depth_key=None,
             auxiliary_image_key=auxiliary_image_key,
-            task_map=task_map,
             norm_stats=norm_stats,
             model_args=model_args,
+            instruction_dict=None
         )
 
-        src_images = [ground_truth_transform(sample["input_images"][0]) for sample in eval_dataset]
-        gt_images = [ground_truth_transform(sample["target_images"]) for sample in eval_dataset]
+        src_idx = 1 if model_args.use_history_obs else 0
+        src_images = [ground_truth_transform(sample["input_images"][src_idx]) for sample in eval_dataset]
+        gt_images = [ground_truth_transform(sample["target_images"][0]) for sample in eval_dataset]
+        gt_depths = (
+            [ground_truth_transform(sample["target_depths"][0]) for sample in eval_dataset]
+            if "depth" in model_args.training_mode else None
+        )
+
 
     elif "aloha" in data_args.train_datasets:
         train_dataset, norm_stats, primary_image_key, auxiliary_image_key = load_aloha_dataset(data_args, model_args, training_args)
@@ -581,7 +556,6 @@ def get_train_datasets(data_args, training_args, model_args, tokenize_func, toke
             auxiliary_image_size=data_args.auxiliary_image_size,
             primary_image_key=primary_image_key,
             auxiliary_image_key=auxiliary_image_key,
-            task_map=None,
             norm_stats=norm_stats,
             model_args=model_args,
             language_dataset=language_dataset
@@ -592,7 +566,6 @@ def get_train_datasets(data_args, training_args, model_args, tokenize_func, toke
             auxiliary_image_size=data_args.auxiliary_image_size,
             primary_image_key=primary_image_key,
             auxiliary_image_key=auxiliary_image_key,
-            task_map=None,
             norm_stats=norm_stats,
             model_args=model_args,
         )
@@ -601,7 +574,7 @@ def get_train_datasets(data_args, training_args, model_args, tokenize_func, toke
         gt_images = [ground_truth_transform(sample["target_images"]) for sample in eval_dataset]
 
     elif "robotwin" in data_args.train_datasets:
-        train_dataset, task_map, norm_stats, instruction_dict, primary_image_key, primary_depth_key, auxiliary_image_key = \
+        train_dataset, norm_stats, instruction_dict, primary_image_key, primary_depth_key, auxiliary_image_key = \
             load_robotwin_dataset(data_args, model_args, training_args)
 
         random.seed(training_args.data_seed)
@@ -620,7 +593,6 @@ def get_train_datasets(data_args, training_args, model_args, tokenize_func, toke
             primary_image_key=primary_image_key,
             primary_depth_key=primary_depth_key,
             auxiliary_image_key=auxiliary_image_key,
-            task_map=task_map,
             norm_stats=norm_stats,
             model_args=model_args,
             language_dataset=language_dataset,
@@ -633,7 +605,6 @@ def get_train_datasets(data_args, training_args, model_args, tokenize_func, toke
             primary_image_key=primary_image_key,
             primary_depth_key=primary_depth_key,
             auxiliary_image_key=auxiliary_image_key,
-            task_map=task_map,
             norm_stats=norm_stats,
             model_args=model_args,
             instruction_dict=instruction_dict
@@ -686,68 +657,36 @@ def load_language_dataset(data_args, training_args):
     return language_dataset
 
 
-def load_droid_dataset(data_args, model_args, training_args):
-    ds_meta = LeRobotDatasetMetadata(data_args.dataset_root_dir)
-    primary_image_key, wrist_image_key = ds_meta.camera_keys[1], ds_meta.camera_keys[0]
-    
-    tasks_path = os.path.join(data_args.dataset_root_dir, "meta", "tasks.jsonl")
-    with open(tasks_path, 'r', encoding='utf-8') as f:
-        task_map = {data["task_index"]: data["task"] for data in map(json.loads, f)}
-    
-    episodes_success_path = os.path.join(data_args.dataset_root_dir, "meta", "episodes_success.json")
-    with open(episodes_success_path, 'r') as f:
-        episodes_success = json.load(f)
-    
-    norm_stats_path = os.path.join(data_args.dataset_root_dir, "meta", "stats.json")
-    with open(norm_stats_path, 'r') as f:
-        norm_stats = json.load(f)
-    
-    delta_timestamps = {
-        primary_image_key: [0, model_args.chunk_size / ds_meta.fps],
-        "action": [t / ds_meta.fps for t in range(model_args.chunk_size)],
-    }
-
-    dataset = LeRobotDataset(
-        data_args.dataset_root_dir,
-        episodes=episodes_success['success_indices'],
-        delta_timestamps=delta_timestamps
-    )
-
-    return dataset, task_map, norm_stats, primary_image_key, [wrist_image_key]
-
-
 def load_libero_dataset(data_args, model_args, training_args):
     ds_meta = LeRobotDatasetMetadata(data_args.dataset_root_dir)
     primary_image_key, wrist_image_key = ds_meta.camera_keys[0], ds_meta.camera_keys[1]
     
-    tasks_path = os.path.join(data_args.dataset_root_dir, "meta", "tasks.jsonl")
-    with open(tasks_path, 'r', encoding='utf-8') as f:
-        task_map = {data["task_index"]: data["task"] for data in map(json.loads, f)}
-
     with open(data_args.norm_stats_path, 'r') as f:
         norm_stats = json.load(f)
     norm_stats = norm_stats[data_args.unnorm_key]
 
+    common_ts = [0] + [
+        model_args.chunk_size * i / (model_args.sample_num * ds_meta.fps) 
+        for i in range(1, model_args.sample_num + 1)
+    ]
+
+    if "raw_action" in model_args.action_condition_type:
+        common_ts.insert(1, model_args.chunk_size / ds_meta.fps)
+    if model_args.use_history_obs:
+        common_ts.append(-model_args.history_obs_step / ds_meta.fps)
+
     delta_timestamps = {
-        primary_image_key: [0, model_args.chunk_size / ds_meta.fps],
+        primary_image_key: list(common_ts),
         "action": [t / ds_meta.fps for t in range(model_args.chunk_size)],
     }
 
-    # if "libero_10" in data_args.dataset_root_dir:
-    #     dataset = LeRobotDataset(
-    #         data_args.dataset_root_dir,
-    #         episodes=[idx for idx in range(391) if idx != 210],
-    #         delta_timestamps=delta_timestamps
-    #     )
-    # else:
-
     dataset = LeRobotDataset(
         data_args.dataset_root_dir,
-        episodes=[idx for idx in range(1717) if idx != 1536],
-        delta_timestamps=delta_timestamps
+        delta_timestamps=delta_timestamps,
+        video_backend="pyav"
     )
 
-    return dataset, task_map, norm_stats, primary_image_key, [wrist_image_key]
+    return dataset, norm_stats, primary_image_key, [wrist_image_key]
 
 
 def load_aloha_dataset(data_args, model_args, training_args):
@@ -791,7 +730,6 @@ def load_robotwin_dataset(data_args, model_args, training_args):
         ds_meta.camera_keys[0], ds_meta.camera_keys[1], ds_meta.camera_keys[2]
         
     primary_depth_key = None
-    task_map = None
 
     with open(data_args.norm_stats_path, 'r') as f:
         norm_stats = json.load(f)
@@ -830,4 +768,4 @@ def load_robotwin_dataset(data_args, model_args, training_args):
     with open(model_args.instruction_folder_path, 'r', encoding='utf-8') as f:
         instruction_dict = json.load(f)
 
-    return dataset, task_map, norm_stats, instruction_dict, primary_image_key, primary_depth_key, [left_wrist_image_key, right_wrist_image_key]
+    return dataset, norm_stats, instruction_dict, primary_image_key, primary_depth_key, [left_wrist_image_key, right_wrist_image_key]

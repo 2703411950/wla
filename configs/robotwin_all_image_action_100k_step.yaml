@@ -9,20 +9,30 @@ norm_stats_path: configs/norm_stats.json
 
 modules_to_freeze:
   - "vae"
-  # - "model.mllm_backbone.model.visual"
+  - "model.mllm_backbone.model.visual"
+  - "model.mllm_backbone.model.language_model"
+  - "model.mllm_backbone.model.language_model.embed_tokens"
+  - "model.transformer"
+  - "model.connector"
+  - "model.policy_head"
+
+modules_to_unfreeze:
+  # - "model.mllm_backbone.model.language_model.embed_tokens"
+  # - "model.policy_head"
   # - "model.transformer"
   # - "model.connector"
   # - "model.mllm_backbone.model.language_model"
   # - "model.mllm_backbone.model.visual"
-  # - "model.mllm_backbone.model.language_model.embed_tokens"
-
-modules_to_unfreeze:
-  - "model.mllm_backbone.model.language_model.embed_tokens"
+  # - "model.policy_head.model.transformer_blocks"
+  # - "model.policy_head.model.timestep_encoder"
+  # - "model.policy_head.model.timestep_encoder"
+  # - "model.policy_head.model.transformer_blocks"
+  # - "model.policy_head.state_encoder"
+  # - "model.policy_head.action_encoder"
+  # - "model.policy_head.action_decoder"
+  # - "model.policy_head.position_embedding"
+  # - "model.policy_head.model.norm_out"
   - "model.policy_head"
-  - "model.transformer"
-  - "model.connector"
-  - "model.mllm_backbone.model.language_model"
-  - "model.mllm_backbone.model.visual"
 
 connector_num_hidden_layers: 1
 vae_downsample_f: 32
@@ -32,36 +42,38 @@ target_image_size: 512
 primary_image_size: 256
 auxiliary_image_size: 256
 auxiliary_drop_thresh: 0.0
+repeated_diffusion_steps: 16
 
-learning_rate: 0.00005
+learning_rate: 0.00004
 lr_scheduler_kwargs:
-  min_lr: 0.00001
+  min_lr: 0.000001
 lr_scheduler_type: "cosine_with_min_lr"
 
 per_device_train_batch_size: 32
 warmup_steps: 1000
-# num_train_epochs: 80
-max_steps: 30000
+num_train_epochs: 3
+# max_steps: 100000
 eval_steps: 2000
-save_steps: 5000
+save_steps: 2000
 
 max_action_dim: 32
 max_state_dim: 32
 chunk_size: 32
-sample_num: 0
 use_history_obs: true
 history_obs_step: 8
+action_condition_type: raw_action
+sample_num: 0
 
 # action model
 num_inference_timesteps: 10
-num_target_vision_tokens: 32
+num_target_vision_tokens: 0
 add_pos_embed: True
 max_seq_len: 1024
 noise_beta_alpha: 1.5
 noise_beta_beta: 1.0
 num_timestep_buckets: 1000
 noise_s: 0.999
-repeated_diffusion_steps: 2
+repeated_diffusion_steps: 16
 
 diffusion_model_cfg:
   num_layers: 28
@@ -78,11 +90,11 @@ diffusion_model_cfg:
 
 train_datasets: robotwin
 eval_dataset: robotwin
-dataset_root_dir: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/datasets/RoboTwin-LeRobot-v3.0/place_bread_basket/aloha-agilex_clean_50
+dataset_root_dir: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/datasets/RoboTwin-LeRobot-v3.0
 instruction_folder_path: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/configs/robotwin_seen_tasks.json
-training_mode: image_action
-unnorm_key: robotwin_place_bread_basket-demo_clean-50
-output_dir: output_robotwin_place_bread_basket_image_action
-save_dir: checkpoints_robotwin_place_bread_basket_image_action
+training_mode: action
+unnorm_key: robotwin_all
+output_dir: output_robotwin_all_image_action_100k_step
+save_dir: checkpoints_robotwin_all_image_action_100k_step
 save_part_checkpoints: True
-resume_from_checkpoint: null
+resume_from_checkpoint: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/output_robotwin_all_image_action_100k_step_old/mantis_robotwin_all_image_action_100k_step/checkpoint-15000

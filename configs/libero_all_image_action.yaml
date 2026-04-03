@@ -40,18 +40,18 @@ lr_scheduler_type: "cosine_with_min_lr"
 
 per_device_train_batch_size: 32
 warmup_steps: 1000
-# num_train_epochs: 80
-max_steps: 30000
-eval_steps: 2000
-save_steps: 5000
+# num_train_epochs: 20
+max_steps: 40000
+eval_steps: 1000
+save_steps: 2000
 
 max_action_dim: 32
 max_state_dim: 32
 chunk_size: 32
 use_history_obs: true
 history_obs_step: 8
-action_condition_type: learnable_action_token
-sample_num: 1
+action_condition_type: raw_action
+sample_num: 4
 
 # action model
 num_inference_timesteps: 10
@@ -77,13 +77,13 @@ diffusion_model_cfg:
   final_dropout: false
   positional_embeddings: null
 
-train_datasets: robotwin
-eval_dataset: robotwin
-dataset_root_dir: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/datasets/RoboTwin-LeRobot-v3.0/place_bread_basket/aloha-agilex_clean_50
-instruction_folder_path: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/configs/robotwin_seen_tasks.json
+train_datasets: libero_all
+eval_dataset: libero_all
+dataset_root_dir: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/datasets/libero
+instruction_folder_path: null
 training_mode: image_action
-unnorm_key: robotwin_place_bread_basket-demo_clean-50
-output_dir: output_robotwin_place_bread_basket_with_human_video_image_action
-save_dir: checkpoints_robotwin_place_bread_basket_with_human_video_image_action
+unnorm_key: libero_all
+output_dir: output_libero_all_image_action
+save_dir: checkpoints_libero_all_image_action
 save_part_checkpoints: True
-resume_from_checkpoint: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/.cache/models/Mantis
+resume_from_checkpoint: null
