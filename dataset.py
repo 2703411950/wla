@@ -10,12 +10,12 @@ import numpy as np
 
 from tqdm import tqdm
 from functools import partial
+from torch.utils.data import ConcatDataset
 from torchvision.transforms import v2
 from torchcodec.decoders import VideoDecoder
-from datasets import Dataset, Features, Image, Value
-from utils.data_utils import index_episodes, index_episodes_egodex
+from utils.data_utils import index_episodes, index_episodes_egodex, get_robocoin_list
 from utils.transforms import _make_transform, resize_with_pad, normalize_and_pad
-from lerobot.datasets.lerobot_dataset import LeRobotDataset, LeRobotDatasetMetadata, MultiLeRobotDataset
+from lerobot.common.datasets.lerobot_dataset import LeRobotDataset, LeRobotDatasetMetadata, MultiLeRobotDataset
 
 
 class LeRobotTrainDataset(torch.utils.data.Dataset):
@@ -56,6 +56,8 @@ class LeRobotTrainDataset(torch.utils.data.Dataset):
             if self.instruction_dict else item["task"]
         )
         
+        print(caption)
+        
         result = {'caption': caption}
         
         images = item[self.primary_image_key]
@@ -86,7 +88,8 @@ class LeRobotTrainDataset(torch.utils.data.Dataset):
             input_imgs.insert(0, (item[self.primary_image_key][-1], self.auxiliary_image_transform))
 
         if random.random() >= self.model_args.auxiliary_drop_thresh:
-            input_imgs += [(item[key], self.auxiliary_image_transform) for key in self.auxiliary_image_key]
+            # input_imgs += [(item[key], self.auxiliary_image_transform) for key in self.auxiliary_image_key]
+            input_imgs +=[(item[key], self.auxiliary_image_transform) for key in self.auxiliary_image_key if key is not None]
 
         null_mask = torch.rand(len(input_imgs)) < 0
         result["input_images"] = [
@@ -159,7 +162,8 @@ class LeRobotEvalDataset(torch.utils.data.Dataset):
             input_imgs.insert(0, (item[self.primary_image_key][-1], self.auxiliary_image_transform))
 
         if random.random() > self.model_args.auxiliary_drop_thresh:
-            input_imgs += [(item[key], self.auxiliary_image_transform) for key in self.auxiliary_image_key]
+            # input_imgs += [(item[key], self.auxiliary_image_transform) for key in self.auxiliary_image_key]
+            input_imgs +=[(item[key], self.auxiliary_image_transform) for key in self.auxiliary_image_key if key is not None]
 
         result["input_images"] = [
             transform(img) if img is not None else None
@@ -539,39 +543,47 @@ def get_train_datasets(data_args, training_args, model_args, tokenize_func, toke
         )
 
 
-    elif "aloha" in data_args.train_datasets:
-        train_dataset, norm_stats, primary_image_key, auxiliary_image_key = load_aloha_dataset(data_args, model_args, training_args)
+    elif "piper" in data_args.train_datasets:
+        train_dataset, norm_stats, primary_image_key, auxiliary_image_key = load_piper_dataset(data_args, model_args, training_args)
         random.seed(training_args.data_seed)
         eval_dataset = torch.utils.data.Subset(
             train_dataset,
             random.sample(range(len(train_dataset)), training_args.world_size)
         )
         
-        language_dataset = load_language_dataset(data_args, training_args) if "language" in model_args.training_mode else None
-
         train_dataset = LeRobotTrainDataset(
             base_dataset=train_dataset,
             target_transform=target_transform,
             primary_image_size=data_args.primary_image_size,
             auxiliary_image_size=data_args.auxiliary_image_size,
             primary_image_key=primary_image_key,
+            primary_depth_key=None,
             auxiliary_image_key=auxiliary_image_key,
             norm_stats=norm_stats,
             model_args=model_args,
-            language_dataset=language_dataset
+            language_dataset=None,
+            instruction_dict=None
         )
+        
         eval_dataset = LeRobotEvalDataset(
             base_dataset=eval_dataset,
             primary_image_size=data_args.primary_image_size,
             auxiliary_image_size=data_args.auxiliary_image_size,
             primary_image_key=primary_image_key,
+            primary_depth_key=None,
             auxiliary_image_key=auxiliary_image_key,
             norm_stats=norm_stats,
             model_args=model_args,
+            instruction_dict=None
         )
 
-        src_images = [ground_truth_transform(sample["input_images"][0]) for sample in eval_dataset]
-        gt_images = [ground_truth_transform(sample["target_images"]) for sample in eval_dataset]
+        src_idx = 1 if model_args.use_history_obs else 0
+        src_images = [ground_truth_transform(sample["input_images"][src_idx]) for sample in eval_dataset]
+        gt_images = [ground_truth_transform(sample["target_images"][0]) for sample in eval_dataset]
+        gt_depths = (
+            [ground_truth_transform(sample["target_depths"][0]) for sample in eval_dataset]
+            if "depth" in model_args.training_mode else None
+        )
 
     elif "robotwin" in data_args.train_datasets:
         train_dataset, norm_stats, instruction_dict, primary_image_key, primary_depth_key, auxiliary_image_key = \
@@ -609,6 +621,72 @@ def get_train_datasets(data_args, training_args, model_args, tokenize_func, toke
             model_args=model_args,
             instruction_dict=instruction_dict
         )
+
+        src_idx = 1 if model_args.use_history_obs else 0
+        src_images = [ground_truth_transform(sample["input_images"][src_idx]) for sample in eval_dataset]
+        gt_images = [ground_truth_transform(sample["target_images"][0]) for sample in eval_dataset]
+        gt_depths = (
+            [ground_truth_transform(sample["target_depths"][0]) for sample in eval_dataset]
+            if "depth" in model_args.training_mode else None
+        )
+    
+    elif "robocoin" in data_args.train_datasets:
+        # target_robots = ["alpha_bot_2", "Cobot_Magic", "G1edu-u3"]
+        
+        target_robots = ["G1edu-u3"]
+        robocoin_list = get_robocoin_list(data_args.dataset_root_dir, target_robots)
+        language_dataset = load_language_dataset(data_args, training_args) if "language" in model_args.training_mode else None
+        train_list, eval_list = [], []
+        
+        random.seed(training_args.data_seed)        
+        eval_indices = set(
+            random.sample(
+                range(len(robocoin_list)), 
+                min(len(robocoin_list), training_args.world_size)
+            )
+        )
+
+        for idx, robot_dataset in enumerate(robocoin_list):
+            train_dataset, norm_stats, primary_image_key, auxiliary_image_key = \
+                load_robocoin_dataset(robot_dataset, data_args, model_args, training_args)
+        
+            train_list.append(
+                LeRobotTrainDataset(
+                    base_dataset=train_dataset,
+                    target_transform=target_transform,
+                    primary_image_size=data_args.primary_image_size,
+                    auxiliary_image_size=data_args.auxiliary_image_size,
+                    primary_image_key=primary_image_key,
+                    primary_depth_key=None,
+                    auxiliary_image_key=auxiliary_image_key,
+                    norm_stats=norm_stats,
+                    model_args=model_args,
+                    language_dataset=language_dataset,
+                    instruction_dict=None
+                )
+            )
+            
+            if idx in eval_indices:
+                eval_dataset = torch.utils.data.Subset(
+                    train_dataset,
+                    random.sample(range(len(train_dataset)), 1)
+                )
+                eval_list.append(
+                    LeRobotEvalDataset(
+                        base_dataset=eval_dataset,
+                        primary_image_size=data_args.primary_image_size,
+                        auxiliary_image_size=data_args.auxiliary_image_size,
+                        primary_image_key=primary_image_key,
+                        primary_depth_key=None,
+                        auxiliary_image_key=auxiliary_image_key,
+                        norm_stats=norm_stats,
+                        model_args=model_args,
+                        instruction_dict=None
+                    )
+                )
+        
+        train_dataset = ConcatDataset(train_list)
+        eval_dataset = ConcatDataset(eval_list)
 
         src_idx = 1 if model_args.use_history_obs else 0
         src_images = [ground_truth_transform(sample["input_images"][src_idx]) for sample in eval_dataset]
@@ -769,3 +847,74 @@ def load_robotwin_dataset(data_args, model_args, training_args):
         instruction_dict = json.load(f)
 
     return dataset, norm_stats, instruction_dict, primary_image_key, primary_depth_key, [left_wrist_image_key, right_wrist_image_key]
+
+
+def load_piper_dataset(data_args, model_args, training_args):
+    ds_meta = LeRobotDatasetMetadata(data_args.dataset_root_dir)
+    primary_image_key, left_wrist_image_key, right_wrist_image_key = \
+        ds_meta.camera_keys[0], ds_meta.camera_keys[1], ds_meta.camera_keys[2]
+
+    with open(data_args.norm_stats_path, 'r') as f:
+        norm_stats = json.load(f)
+    norm_stats = norm_stats[data_args.unnorm_key]
+
+    common_ts = [0] + [
+        model_args.chunk_size * i / (model_args.sample_num * ds_meta.fps) 
+        for i in range(1, model_args.sample_num + 1)
+    ]
+
+    if "raw_action" in model_args.action_condition_type:
+        common_ts.insert(1, model_args.chunk_size / ds_meta.fps)
+    if model_args.use_history_obs:
+        common_ts.append(-model_args.history_obs_step / ds_meta.fps)
+
+    delta_timestamps = {
+        primary_image_key: list(common_ts),
+        "action": [t / ds_meta.fps for t in range(model_args.chunk_size)],
+    }
+
+    dataset = LeRobotDataset(
+        data_args.dataset_root_dir,
+        delta_timestamps=delta_timestamps,
+        video_backend="pyav"
+    )
+
+    return dataset, norm_stats, primary_image_key, [left_wrist_image_key, right_wrist_image_key]
+
+
+
+def load_robocoin_dataset(robot_dataset, data_args, model_args, training_args):
+    ds_meta = LeRobotDatasetMetadata(robot_dataset)
+
+    keys = ds_meta.camera_keys
+    if "AgiBot-g1" in robot_dataset:
+        keys = keys[5:8]
+    elif "alpha_bot_2" in robot_dataset:
+        keys = keys[1:4]
+    primary_image_key, left_wrist_image_key, right_wrist_image_key = (*keys, None, None, None)[:3]
+
+    with open(data_args.norm_stats_path, 'r') as f:
+        norm_stats = json.load(f)
+    norm_stats = norm_stats[os.path.basename(robot_dataset)]
+
+    common_ts = [0] + [
+        model_args.chunk_size * i / (model_args.sample_num * ds_meta.fps) 
+        for i in range(1, model_args.sample_num + 1)
+    ]
+
+    if "raw_action" in model_args.action_condition_type:
+        common_ts.insert(1, model_args.chunk_size / ds_meta.fps)
+    if model_args.use_history_obs:
+        common_ts.append(-model_args.history_obs_step / ds_meta.fps)
+
+    delta_timestamps = {
+        primary_image_key: list(common_ts),
+        "action": [t / ds_meta.fps for t in range(model_args.chunk_size)],
+    }
+
+    dataset = LeRobotDataset(
+        robot_dataset,
+        delta_timestamps=delta_timestamps,
+    )
+
+    return dataset, norm_stats, primary_image_key, [left_wrist_image_key, right_wrist_image_key]

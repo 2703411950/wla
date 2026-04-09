@@ -38,3 +38,16 @@ def index_episodes(root_dir):
     captions_list = [item['caption'] for item in data]
     
     return abs_paths_list, frames_list, captions_list
+
+def get_robocoin_list(base_dir, target_robots):
+    folders = [
+        f 
+        for f in os.listdir(base_dir) 
+        if os.path.isdir(os.path.join(base_dir, f))
+    ]
+
+    return [
+        os.path.join(base_dir, f) 
+        for f in folders 
+        if any(robot in f for robot in target_robots)
+    ]

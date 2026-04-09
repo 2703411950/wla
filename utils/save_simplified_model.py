@@ -6,11 +6,11 @@ sys.path.append(os.getcwd())
 from models.mantis import Mantis
 from diffusers import SanaTransformer2DModel
 
-model_path = "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/cache_models/checkpoints_robotwin_all_image_action_100k_step_old-50000"
+model_path = "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/output_robotwin_all_image_action_norm/mantis_robotwin_all_image_action_norm/checkpoint-118650"
 mantis = Mantis.from_pretrained(
     model_path,
 )
-mantis.save_pretrained("/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/cache_models/robotwin_stack_bowls_three_eef_image_action_lr1e-4/checkpoint-30000")
+mantis.save_pretrained("/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/cache_models/robotwin_all_image_action")
 
 
 

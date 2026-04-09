@@ -8,12 +8,12 @@ def compute_global_stats(root_dir):
     # 初始化全局统计字典，每个维度的 min 设为正无穷大，max 设为负无穷大
     global_stats = {
         "action": {
-            "min": np.full(14, np.inf),
-            "max": np.full(14, -np.inf)
+            "min": np.full(16, np.inf),
+            "max": np.full(16, -np.inf)
         },
         "observation.state": {
-            "min": np.full(14, np.inf),
-            "max": np.full(14, -np.inf)
+            "min": np.full(16, np.inf),
+            "max": np.full(16, -np.inf)
         }
     }
     
@@ -45,13 +45,13 @@ def compute_global_stats(root_dir):
                     local_min = np.array(data[key]["min"])
                     local_max = np.array(data[key]["max"])
                     
-                    # 确保维度是 14
-                    if len(local_min) == 14 and len(local_max) == 14:
+                    # 确保维度是 16
+                    if len(local_min) == 16 and len(local_max) == 16:
                         # 逐元素比较，保留全局最小和最大
                         global_stats[key]["min"] = np.minimum(global_stats[key]["min"], local_min)
                         global_stats[key]["max"] = np.maximum(global_stats[key]["max"], local_max)
                     else:
-                        print(f"警告: {file_path} 中的 '{key}' 维度不是14维。")
+                        print(f"警告: {file_path} 中的 '{key}' 维度不是16维。")
                 else:
                     print(f"警告: 文件 {file_path} 中缺少 '{key}' 键。")
 
@@ -68,7 +68,7 @@ def compute_global_stats(root_dir):
     }
     
     # 在控制台打印结果
-    print("\n=== 14维度的全局统计结果 ===")
+    print("\n=== 16维度的全局统计结果 ===")
     print(json.dumps(result, indent=4))
     
     # 将汇总的结果保存为一个新的 global_stats.json 文件放在根目录下
@@ -80,5 +80,5 @@ def compute_global_stats(root_dir):
 if __name__ == "__main__":
     # 如果你的脚本和 RoboTwin-LeRobot-v3.0 文件夹在同一个目录，保持原样即可
     # 如果不是，请修改这里的路径为绝对路径
-    TARGET_DIR = "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/datasets/RoboTwin-LeRobot-v3.0"
+    TARGET_DIR = "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/datasets/RoboTwin-LeRobot-v3.0-eef"
     compute_global_stats(TARGET_DIR)

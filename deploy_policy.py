@@ -17,6 +17,7 @@ from utils.transforms import _make_transform, normalize_and_pad, unnormalize_and
 
 norm_file_path = "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/configs/norm_stats.json"
 norm_key = "robotwin_all"
+# norm_key="robotwin_place_bread_basket-demo_clean-50"
 history_obs_step = 8
 max_state_dim = 32
 original_action_dim = 14

@@ -163,3 +163,9 @@ output_robotwin_all_image_action_norm/
 
 checkpoints_libero_all_image_action/
 checkpoints_robotwin_all_image_action_norm/
+
+output_libero_spatial_image_action/
+output_piper_unscrew_the_bottle_cap_image_action/
+
+checkpoints_libero_spatial_image_action/
+checkpoints_piper_unscrew_the_bottle_cap_image_action/

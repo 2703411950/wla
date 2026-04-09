@@ -40,9 +40,37 @@
 #     --logging_dir log \
 #     > log/libero_all_image_action.log 2>&1
 
-torchrun --nproc-per-node=8 train.py \
-    --run_name mantis_robotwin_all_image_action_norm \
-    --config_file robotwin_all_image_action_norm.yaml \
+# torchrun --nproc-per-node=8 train.py \
+#     --run_name mantis_robotwin_all_image_action_norm \
+#     --config_file robotwin_all_image_action_norm.yaml \
+#     --base_dir ./ \
+#     --logging_dir log \
+#     > log/robotwin_all_image_action_norm.log 2>&1
+
+# torchrun --nproc-per-node=8 train.py \
+#     --run_name mantis_robotwin_all_image_action_norm_eef \
+#     --config_file robotwin_all_image_action_norm_eef.yaml \
+#     --base_dir ./ \
+#     --logging_dir log \
+#     > log/robotwin_all_image_action_norm_eef.log 2>&1
+
+# torchrun --nproc-per-node=8 train.py \
+#     --run_name mantis_libero_spatial_image_action \
+#     --config_file libero_spatial_image_action.yaml \
+#     --base_dir ./ \
+#     --logging_dir log \
+#     > log/libero_spatial_image_action.log 2>&1
+
+torchrun --nproc-per-node=2 train.py \
+    --run_name mantis_robocoin_image_action \
+    --config_file robocoin_image_action.yaml \
     --base_dir ./ \
     --logging_dir log \
-    > log/robotwin_all_image_action_norm.log 2>&1
+    > log/robocoin_image_action.log 2>&1
+
+# torchrun --nproc-per-node=4 train.py \
+#     --run_name mantis_piper_unscrew_the_bottle_cap_image_action \
+#     --config_file piper_unscrew_the_bottle_cap_image_action.yaml \
+#     --base_dir ./ \
+#     --logging_dir log \
+#     > log/piper_unscrew_the_bottle_cap_image_action.log 2>&1
