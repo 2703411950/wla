@@ -16,6 +16,7 @@ from torchcodec.decoders import VideoDecoder
 from utils.data_utils import index_episodes, index_episodes_egodex, get_robocoin_list
 from utils.transforms import _make_transform, resize_with_pad, normalize_and_pad
 from lerobot.common.datasets.lerobot_dataset import LeRobotDataset, LeRobotDatasetMetadata, MultiLeRobotDataset
+# from lerobot.datasets.lerobot_dataset import LeRobotDataset, LeRobotDatasetMetadata, MultiLeRobotDataset
 
 
 class LeRobotTrainDataset(torch.utils.data.Dataset):
@@ -55,8 +56,6 @@ class LeRobotTrainDataset(torch.utils.data.Dataset):
             random.choice(self.instruction_dict[item["task"]])
             if self.instruction_dict else item["task"]
         )
-        
-        print(caption)
         
         result = {'caption': caption}
         
@@ -631,10 +630,12 @@ def get_train_datasets(data_args, training_args, model_args, tokenize_func, toke
         )
     
     elif "robocoin" in data_args.train_datasets:
-        # target_robots = ["alpha_bot_2", "Cobot_Magic", "G1edu-u3"]
-        
-        target_robots = ["G1edu-u3"]
+        target_robots = [
+            "AgiBot-g1", "AIRBOT_MMK2", "alpha_bot_2", "Cobot_Magic", 
+            "G1edu-u3", "Galbot_g1", "R1_Lite", "Split_aloha", "Tianqin_A2"
+        ]
         robocoin_list = get_robocoin_list(data_args.dataset_root_dir, target_robots)
+        
         language_dataset = load_language_dataset(data_args, training_args) if "language" in model_args.training_mode else None
         train_list, eval_list = [], []
         
@@ -886,12 +887,10 @@ def load_piper_dataset(data_args, model_args, training_args):
 def load_robocoin_dataset(robot_dataset, data_args, model_args, training_args):
     ds_meta = LeRobotDatasetMetadata(robot_dataset)
 
-    keys = ds_meta.camera_keys
-    if "AgiBot-g1" in robot_dataset:
-        keys = keys[5:8]
-    elif "alpha_bot_2" in robot_dataset:
-        keys = keys[1:4]
-    primary_image_key, left_wrist_image_key, right_wrist_image_key = (*keys, None, None, None)[:3]
+    with open(data_args.camera_keys_path, 'r') as f:
+        camera_keys = json.load(f)
+    camera_keys = camera_keys[os.path.basename(robot_dataset)]
+    primary_image_key, left_wrist_image_key, right_wrist_image_key = (*camera_keys, None, None, None)[:3]
 
     with open(data_args.norm_stats_path, 'r') as f:
         norm_stats = json.load(f)

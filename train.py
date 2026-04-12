@@ -22,7 +22,7 @@ from trainer_utils import possible_override_args, find_newest_checkpoint, get_fu
 
 datasets.disable_caching()
 os.environ["WANDB__SERVICE_WAIT"] = "300"
-os.environ["WANDB_PROJECT"] = "Mantis_piper"
+os.environ["WANDB_PROJECT"] = "Mantis_robocoin_pretrain"
 os.environ["WANDB_MODE"] = "offline"
 import warnings
 warnings.filterwarnings("ignore", category=UserWarning)
@@ -113,6 +113,7 @@ class DataArguments:
     auxiliary_image_size: int = 256
     dataset_root_dir: str = "Yysrc/mantis_libero_lerobot"
     norm_stats_path: str = "configs/norm_stats.json"
+    camera_keys_path: str = "configs/robocoin_camera_keys.json"
     unnorm_key: str = "libero_spatial"
     language_dataset_dir = "datasets/LLaVA-OneVision-1.5-Instruct-Data"
 
