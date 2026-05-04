@@ -16,10 +16,11 @@ from utils.transforms import _make_transform, normalize_and_pad, unnormalize_and
 
 
 norm_file_path = "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/configs/norm_stats.json"
-norm_key = "robotwin_stack_bowls_three-demo_clean-50_eef"
+norm_key = "robotwin_all"
+# norm_key="robotwin_place_bread_basket-demo_clean-50"
 history_obs_step = 8
-max_state_dim = 32
-original_action_dim = 16
+max_state_dim = 50
+original_action_dim = 14
 primary_image_size = 256
 auxiliary_image_size = 256
 
@@ -28,7 +29,11 @@ with open(norm_file_path, 'r') as f:
 norm_stats = norm_stats[norm_key]
 
 def encode_obs(observation, history_observation):
-
+    
+    # head_camera = cv2.resize(observation["observation"]["head_camera"]["rgb"], (640, 480))
+    # left_camera = cv2.resize(observation["observation"]["left_camera"]["rgb"], (640, 480))
+    # right_camera = cv2.resize(observation["observation"]["right_camera"]["rgb"], (640, 480))
+    
     head_camera = observation["observation"]["head_camera"]["rgb"]
     left_camera = observation["observation"]["left_camera"]["rgb"]
     right_camera = observation["observation"]["right_camera"]["rgb"]
@@ -37,9 +42,8 @@ def encode_obs(observation, history_observation):
     left_camera_tensor = to_tensor(left_camera)
     right_camera_tensor = to_tensor(right_camera)
     
-    from PIL import Image
-    head_image = Image.fromarray(observation["observation"]["head_camera"]["rgb"])
-    head_image.save(f"/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/test_images/head_camera_rgb.png")
+    # head_image = Image.fromarray(observation["observation"]["head_camera"]["rgb"])
+    # head_image.save(f"/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth_use_metaquery/test_images/head_camera_rgb.png")
     # if history_observation:
     #     history_image = Image.fromarray(history_observation["observation"]["head_camera"]["rgb"])
     #     history_image.save(f"/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth_use_metaquery/test_images/history_camera_rgb.png")
@@ -59,14 +63,7 @@ def encode_obs(observation, history_observation):
         auxiliary_image_transform(right_camera_tensor),
     ]]
     
-    states = (
-        observation['endpose']['left_endpose'] + \
-        [observation['endpose']['left_gripper']] + \
-        observation['endpose']['right_endpose'] + \
-        [observation['endpose']['right_gripper']]
-    )
-    
-    # states = observation["joint_action"]["vector"]
+    states = observation["joint_action"]["vector"]
     states = torch.tensor(states)
     states, _ = normalize_and_pad(states, norm_stats['observation.state'], max_state_dim)
     states = states.unsqueeze(0)
@@ -117,21 +114,11 @@ def eval(TASK_ENV, model, observation, history_observation):
     )
     actions = torch.tensor(actions)
     actions = unnormalize_and_unpad(actions, norm_stats['action'], original_action_dim)
-    
-    norm1 = torch.linalg.norm(actions[:, 3:7], dim=1, keepdim=True)
-    norm2 = torch.linalg.norm(actions[:, 11:15], dim=1, keepdim=True)
-    actions = torch.cat([
-        actions[:, :3],
-        actions[:, 3:7] / norm1,
-        actions[:, 7:11],
-        actions[:, 11:15] / norm2,
-        actions[:, 15:16]
-    ], dim=1)
 
     target_index = len(actions) - history_obs_step - 1
     # for action in actions:
-    for i, action in enumerate(actions):        
-        TASK_ENV.take_action(action, action_type='ee')
+    for i, action in enumerate(actions):
+        TASK_ENV.take_action(action)
         observation = TASK_ENV.get_obs()
         
         if i == target_index:

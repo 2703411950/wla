@@ -28,7 +28,7 @@ modules_to_unfreeze:
 connector_num_hidden_layers: 1
 vae_downsample_f: 32
 in_channels: 64
-num_metaqueries: 32
+num_metaqueries: 128
 target_image_size: 512
 primary_image_size: 256
 auxiliary_image_size: 256
@@ -41,7 +41,7 @@ lr_scheduler_type: "cosine_with_min_lr"
 
 per_device_train_batch_size: 32
 warmup_steps: 1000
-num_train_epochs: 2
+num_train_epochs: 1
 # max_steps: 100000
 eval_steps: 4000
 save_steps: 10000
@@ -51,11 +51,11 @@ max_state_dim: 50
 chunk_size: 32
 use_history_obs: true
 history_obs_step: 8
-action_condition_type: learnable_action_token
+action_condition_type: no_action_condition
 sample_num: 1
 
 # action model
-num_inference_timesteps: 10
+num_inference_timesteps: 32
 num_target_vision_tokens: 0
 add_pos_embed: True
 max_seq_len: 1024
@@ -87,4 +87,4 @@ unnorm_key: robocoin
 output_dir: output_robocoin_image_action
 save_dir: checkpoints_robocoin_image_action
 save_part_checkpoints: True
-resume_from_checkpoint: null
+resume_from_checkpoint: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/output_robocoin_image_action_old/mantis_robocoin_image_action/checkpoint-260000

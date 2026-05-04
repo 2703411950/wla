@@ -1,28 +1,62 @@
 import json
 
-def calculate_global_action_stats(jsonl_path):
-    global_min = [float('inf')] * 34
-    global_max = [float('-inf')] * 34
-    
-    with open(jsonl_path, 'r', encoding='utf-8') as f:
-        for line in f:
-            data = json.loads(line.strip())
-            action_min = data['stats']['action']['min']
-            action_max = data['stats']['action']['max']
-            
-            for i in range(34):
-                if action_min[i] < global_min[i]:
-                    global_min[i] = action_min[i]
-            
-            for i in range(34):
-                if action_max[i] > global_max[i]:
-                    global_max[i] = action_max[i]
-    
-    print(f"action.min global minimums per position: {global_min}")
-    print(f"action.max global maximums per position: {global_max}")
+import json
+import os
 
-calculate_global_action_stats("/inspire/dataset/robocoin/v1/AgiBot-g1_picks_up_cardboard_box/meta/episodes_stats.jsonl")
+def calculate_global_action_stats(folder_paths):
+    # 初始化全局最小值和最大值
+    global_min = [float('inf')] * 7
+    global_max = [float('-inf')] * 7
+    
+    # 计数器，用于确认是否读取到了数据
+    found_files = 0
 
+    for folder in folder_paths:
+        # 构造每个文件夹下对应的 jsonl 路径
+        jsonl_path = os.path.join(folder, "meta", "episodes_stats.jsonl")
+        
+        # 检查文件是否存在，防止路径错误导致程序崩溃
+        if not os.path.exists(jsonl_path):
+            print(f"警告: 文件未找到，跳过: {jsonl_path}")
+            continue
+            
+        print(f"正在处理: {jsonl_path}")
+        found_files += 1
+
+        with open(jsonl_path, 'r', encoding='utf-8') as f:
+            for line in f:
+                try:
+                    data = json.loads(line.strip())
+                    action_min = data['stats']['action']['min']
+                    action_max = data['stats']['action']['max']
+                    
+                    # 合并两个循环以提高效率
+                    for i in range(7):
+                        if action_min[i] < global_min[i]:
+                            global_min[i] = action_min[i]
+                        if action_max[i] > global_max[i]:
+                            global_max[i] = action_max[i]
+                except (KeyError, json.JSONDecodeError) as e:
+                    print(f"解析错误在文件 {jsonl_path}: {e}")
+                    continue
+    
+    if found_files > 0:
+        print("\n--- 最终统计结果 ---")
+        print(f"处理的文件总数: {found_files}")
+        print(f"action.min global minimums: {global_min}")
+        print(f"action.max global maximums: {global_max}")
+    else:
+        print("未找到任何有效文件。")
+
+# 示例调用：传入一个文件夹路径列表
+folders = [
+    "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/datasets/mantis_libero_lerobot/libero_10_no_noops_lerobot",
+    # "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/datasets/mantis_libero_lerobot/libero_goal_no_noops_lerobot",
+    # "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/datasets/mantis_libero_lerobot/libero_object_no_noops_lerobot",
+    # "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/datasets/mantis_libero_lerobot/libero_spatial_no_noops_lerobot"
+]
+
+calculate_global_action_stats(folders)
 
 
 
@@ -139,7 +173,7 @@ calculate_global_action_stats("/inspire/dataset/robocoin/v1/AgiBot-g1_picks_up_c
 #     ]
     
 #     prefix = "/inspire/dataset/robocoin/v1/"
-#     suffix = "meta/episodes_stats.jsonl"
+#     suffix = ""
 #     folders = [os.path.join(prefix, folder, suffix) for folder in folder_list]
     
     

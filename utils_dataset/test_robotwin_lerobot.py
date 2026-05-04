@@ -1,19 +1,24 @@
 import os
 import sys
 sys.path.append(os.getcwd())
-import json
+from torchvision.transforms.functional import to_pil_image
 
-from lerobot.common.datasets.lerobot_dataset import LeRobotDataset, LeRobotDatasetMetadata, MultiLeRobotDataset
+from lerobot.datasets.lerobot_dataset import LeRobotDataset, LeRobotDatasetMetadata
 
-dataset_path = "/inspire/dataset/robocoin/v1/Split_aloha_basket_storage_long_bread"
+dataset_path = "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/datasets/piper_unscrew_the_bottle_cap"
 
 ds_meta = LeRobotDatasetMetadata(dataset_path)
+primary_image_key, left_wrist_image_key, right_wrist_image_key = \
+    ds_meta.camera_keys[0], ds_meta.camera_keys[1], ds_meta.camera_keys[2]
 
 dataset = LeRobotDataset(
     dataset_path
 )
 
-print(dataset[0])
+previous_primary_image = to_pil_image(dataset[200][left_wrist_image_key])
+previous_primary_image.save("/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/paper_images/previous_primary_image_depth_0.png")
+
+
 
 
 # from torchvision.transforms.functional import to_pil_image

@@ -10,13 +10,31 @@ from torchvision.transforms.functional import to_tensor
 from libero.libero import get_libero_path
 from libero.libero.envs import OffScreenRenderEnv
 
+import torch
+import torch.nn.functional as F
+from torchvision.transforms import functional
+
 
 DATE = time.strftime("%Y_%m_%d")
 DATE_TIME = time.strftime("%Y_%m_%d-%H_%M_%S")
 
 
+def resize_with_pad(img, size):
+    h, w = functional.get_image_size(img)[::-1]
+    s = size / max(h, w)
+    nh, nw = int(h * s), int(w * s)
+
+    img = v2.Resize((nh, nw))(img)
+    return functional.pad(
+        img,
+        [(size - nw) // 2, (size - nh) // 2,
+         (size - nw + 1) // 2, (size - nh + 1) // 2],
+        fill=0
+    )
+
+
 def _make_transform(size):
-    return v2.Compose([v2.Resize(size), v2.CenterCrop(size)])
+    return v2.Compose([lambda img: resize_with_pad(img, size)])
 
 
 def get_libero_env(task, model_family, resolution=512):
@@ -34,24 +52,37 @@ def get_libero_dummy_action(model_family: str):
     return [0, 0, 0, 0, 0, 0, -1]
 
 
-def get_libero_image(obs, resize_size):
-    """Extracts image from observations and preprocesses it."""
+def get_libero_image(history_obs, obs, resize_size):
+
+    primary_image_transform = _make_transform(resize_size[0])
+    auxiliary_image_transform = _make_transform(resize_size[1])
+
     img = obs["agentview_image"]
-    img = img[::-1, ::-1]  # IMPORTANT: rotate 180 degrees to match train preprocessing
+    img = img[::-1, ::-1]
+    img_tensor = to_tensor(np.ascontiguousarray(img))
+    img_tensor = primary_image_transform(img_tensor)
 
     wrist_img = obs['robot0_eye_in_hand_image']
     wrist_img = wrist_img[::-1, ::-1]
- 
-    img_tensor = to_tensor(np.ascontiguousarray(img))
     wrist_img_tensor = to_tensor(np.ascontiguousarray(wrist_img))
+    wrist_img_tensor = auxiliary_image_transform(wrist_img_tensor)
     
-    primary_image_transform = _make_transform(512)
-    wrist_image_transform = _make_transform(256)
-    
-    img_tensor = primary_image_transform(img_tensor)
-    wrist_img_tensor = wrist_image_transform(wrist_img_tensor)
+    if history_obs is not None:
+        history_img = history_obs["agentview_image"]
+        history_img = history_img[::-1, ::-1]
+        history_img_tensor = to_tensor(np.ascontiguousarray(history_img))
+        history_img_tensor = auxiliary_image_transform(history_img_tensor)
+    else:
+        history_img_tensor = img_tensor
 
-    return [img_tensor, wrist_img_tensor], [img, wrist_img] 
+    # return [[history_img_tensor, img_tensor, wrist_img_tensor]]
+    return [[img_tensor, wrist_img_tensor]]
+
+
+def get_save_image(obs):
+    img = obs["agentview_image"]
+    img = img[::-1, ::-1]
+    return img
 
 
 def save_rollout_video(rollout_images, idx, success, task_description, log_file=None):

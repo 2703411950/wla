@@ -200,6 +200,8 @@ class Mantis(PreTrainedModel):
                 action_cond_features = self.model.action_encoder(action_cond)
             elif "learnable_action_token" in self.config.action_condition_type:
                 action_cond_features = self.model.learnable_action_token * action_cond
+            elif "no_action_condition" in self.config.action_condition_type:
+                action_cond_features = None
     
             prompt_embeds, attention_mask = self.model.encode_condition(
                 input_ids=input_ids,
@@ -254,11 +256,17 @@ class Mantis(PreTrainedModel):
             language_outputs = self.model.mllm_backbone(**language_data_inputs)            
             language_loss = language_outputs.loss
 
-        loss_config = {
-            "image_loss": (image_loss, 0.01),
-            "action_loss": (action_loss, 1.0),
-            "language_loss": (language_loss, 0.005)
-        }
+        if "image_action" in self.training_mode:
+            loss_config = {
+                # "image_loss": (image_loss, 0.01),
+                "image_loss": (image_loss, 0.1),
+                "action_loss": (action_loss, 1.0),
+                "language_loss": (language_loss, 0.005)
+            }
+        elif "image" in self.training_mode:
+            loss_config = {
+                "image_loss": (image_loss, 1),
+            }
 
         total_loss = None
         loss_dict = {}
@@ -322,7 +330,9 @@ class Mantis(PreTrainedModel):
         **kwargs,
     ):
         device = next(self.parameters()).device
-        action_cond = kwargs.get("action_cond", None).unsqueeze(0)
+        action_cond = kwargs.get("action_cond", None)
+        if action_cond is not None:
+            action_cond = action_cond.unsqueeze(0)
 
         if not isinstance(caption, list):
             caption = [caption]
@@ -345,9 +355,10 @@ class Mantis(PreTrainedModel):
 
         if input_images is not None:
             if do_image_classifier_free_guidance:
-                action_cond = action_cond.to(device=device).repeat_interleave(
-                    3, dim=0
-                )
+                if action_cond is not None:
+                    action_cond = action_cond.to(device=device).repeat_interleave(
+                        3, dim=0
+                    )
                 caption = [negative_prompt] * bsz * 2 + caption
                 input_images_null = [
                     (
@@ -362,9 +373,10 @@ class Mantis(PreTrainedModel):
                 ]
                 input_images = input_images_null + input_images * 2
             else:
-                action_cond = action_cond.to(device=device).repeat_interleave(
-                    2, dim=0
-                )
+                if action_cond is not None:
+                    action_cond = action_cond.to(device=device).repeat_interleave(
+                        2, dim=0
+                    )
                 caption = [negative_prompt] * bsz + caption
                 input_images = input_images * 2
 
@@ -409,9 +421,10 @@ class Mantis(PreTrainedModel):
             num_images_per_prompt, dim=0
         )
 
-        action_cond = action_cond.to(device=device).repeat_interleave(
-            num_images_per_prompt, dim=0
-        )
+        if action_cond is not None:
+            action_cond = action_cond.to(device=device).repeat_interleave(
+                num_images_per_prompt, dim=0
+            )
 
         pixel_values = (
             pixel_values.to(device=device)
@@ -442,6 +455,8 @@ class Mantis(PreTrainedModel):
             action_cond_features = self.model.action_encoder(action_cond) if action_cond is not None else None
         elif "learnable_action_token" in self.config.action_condition_type:
             action_cond_features = action_cond * self.model.learnable_action_token if action_cond is not None else None
+        else:
+            action_cond_features = None
 
         prompt_embeds, attention_mask = self.model.encode_condition(
             input_ids=input_ids,

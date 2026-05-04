@@ -41,12 +41,12 @@ lr_scheduler_type: "cosine_with_min_lr"
 per_device_train_batch_size: 32
 warmup_steps: 1000
 # num_train_epochs: 5
-max_steps: 40000
+max_steps: 50000
 eval_steps: 2000
 save_steps: 5000
 
-max_action_dim: 50
-max_state_dim: 50
+max_action_dim: 32
+max_state_dim: 32
 chunk_size: 64
 use_history_obs: true
 history_obs_step: 8
@@ -86,4 +86,4 @@ unnorm_key: piper_unscrew_the_bottle_cap
 output_dir: output_piper_unscrew_the_bottle_cap_image_action
 save_dir: checkpoints_piper_unscrew_the_bottle_cap_image_action
 save_part_checkpoints: True
-resume_from_checkpoint: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/output_piper_unscrew_the_bottle_cap_image_action_old/mantis_piper_unscrew_the_bottle_cap_image_action/checkpoint-15000
+resume_from_checkpoint: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/output_piper_unscrew_the_bottle_cap_image_action_old/mantis_piper_unscrew_the_bottle_cap_image_action/checkpoint-40000

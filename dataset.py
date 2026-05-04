@@ -14,7 +14,7 @@ from torch.utils.data import ConcatDataset
 from torchvision.transforms import v2
 from torchcodec.decoders import VideoDecoder
 from utils.data_utils import index_episodes, index_episodes_egodex, get_robocoin_list
-from utils.transforms import _make_transform, resize_with_pad, normalize_and_pad
+from utils.transforms import _make_transform, resize_with_pad, normalize_and_pad, pad_to_dim
 from lerobot.common.datasets.lerobot_dataset import LeRobotDataset, LeRobotDatasetMetadata, MultiLeRobotDataset
 # from lerobot.datasets.lerobot_dataset import LeRobotDataset, LeRobotDatasetMetadata, MultiLeRobotDataset
 
@@ -69,15 +69,21 @@ class LeRobotTrainDataset(torch.utils.data.Dataset):
       
         result["states"], _ = normalize_and_pad(item['observation.state'], self.norm_stats['observation.state'], self.model_args.max_state_dim)
         normalized_actions, action_mask = normalize_and_pad(item['action'], self.norm_stats["action"], self.model_args.max_action_dim)
+        padded_actions = pad_to_dim(item['action'], self.model_args.max_action_dim)[0]
         result["actions"], result["action_mask"] = normalized_actions, action_mask
 
         sample_num, chunk_size = self.model_args.sample_num, self.model_args.chunk_size
         
         if "raw_action" in self.model_args.action_condition_type:
-            limits = torch.arange(0, sample_num + 1, device=normalized_actions.device).unsqueeze(1) * chunk_size // max(1, sample_num)
-            result["action_cond"] = normalized_actions.unsqueeze(0) * (
-                torch.arange(normalized_actions.shape[0], device=normalized_actions.device) < limits
+            # limits = torch.arange(0, sample_num + 1, device=normalized_actions.device).unsqueeze(1) * chunk_size // max(1, sample_num)
+            # result["action_cond"] = normalized_actions.unsqueeze(0) * (
+            #     torch.arange(normalized_actions.shape[0], device=normalized_actions.device) < limits
+            # ).unsqueeze(-1)
+            limits = torch.arange(0, sample_num + 1, device=padded_actions.device).unsqueeze(1) * chunk_size // max(1, sample_num)
+            result["action_cond"] = padded_actions.unsqueeze(0) * (
+                torch.arange(padded_actions.shape[0], device=padded_actions.device) < limits
             ).unsqueeze(-1)
+
         elif "learnable_action_token" in self.model_args.action_condition_type:
             limits = torch.arange(1, sample_num + 1, dtype=torch.float32).unsqueeze(1) * chunk_size // sample_num
             result["action_cond"] = (torch.arange(chunk_size, dtype=torch.float32) < limits).unsqueeze(-1)
@@ -144,14 +150,20 @@ class LeRobotEvalDataset(torch.utils.data.Dataset):
 
         result["states"], _ = normalize_and_pad(item['observation.state'], self.norm_stats['observation.state'], self.model_args.max_state_dim)
         normalized_actions, action_mask = normalize_and_pad(item['action'], self.norm_stats["action"], self.model_args.max_action_dim)
+        padded_actions = pad_to_dim(item['action'], self.model_args.max_action_dim)[0]
         result["actions"], result["action_mask"] = normalized_actions, action_mask
         
         sample_num, chunk_size = self.model_args.sample_num, self.model_args.chunk_size
         if "raw_action" in self.model_args.action_condition_type:
-            limits = torch.arange(0, sample_num + 1, device=normalized_actions.device).unsqueeze(1) * chunk_size // max(1, sample_num)
-            result["action_cond"] = normalized_actions.unsqueeze(0) * (
-                torch.arange(normalized_actions.shape[0], device=normalized_actions.device) < limits
+            # limits = torch.arange(0, sample_num + 1, device=normalized_actions.device).unsqueeze(1) * chunk_size // max(1, sample_num)
+            # result["action_cond"] = normalized_actions.unsqueeze(0) * (
+            #     torch.arange(normalized_actions.shape[0], device=normalized_actions.device) < limits
+            # ).unsqueeze(-1)
+            limits = torch.arange(0, sample_num + 1, device=padded_actions.device).unsqueeze(1) * chunk_size // max(1, sample_num)
+            result["action_cond"] = padded_actions.unsqueeze(0) * (
+                torch.arange(padded_actions.shape[0], device=padded_actions.device) < limits
             ).unsqueeze(-1)
+
         elif "learnable_action_token" in self.model_args.action_condition_type:
             limits = torch.arange(1, sample_num + 1, dtype=torch.float32).unsqueeze(1) * chunk_size // sample_num
             result["action_cond"] = (torch.arange(chunk_size, dtype=torch.float32) < limits).unsqueeze(-1)
@@ -376,7 +388,8 @@ def _collate_fn(batch, tokenize_func, tokenizer, model_args):
     
     if "image" in model_args.training_mode:
         return_dict["target_images"] = torch.stack([item for example in batch for item in example["target_images"]])
-        return_dict["action_cond"] = torch.cat([torch.as_tensor(example["action_cond"]) for example in batch], dim=0)
+        if  model_args.action_condition_type in ["raw_action", "learnable_action_token"]:
+            return_dict["action_cond"] = torch.cat([torch.as_tensor(example["action_cond"]) for example in batch], dim=0)
         if "depth" in model_args.training_mode:
             return_dict["target_depths"] = torch.stack([item for example in batch for item in example["target_depths"]])
     
@@ -737,7 +750,10 @@ def load_language_dataset(data_args, training_args):
 
 
 def load_libero_dataset(data_args, model_args, training_args):
-    ds_meta = LeRobotDatasetMetadata(data_args.dataset_root_dir)
+    ds_meta = LeRobotDatasetMetadata(
+        # os.path.join(data_args.dataset_root_dir, "libero_spatial_no_noops_lerobot")
+        os.path.join(data_args.dataset_root_dir, "libero_10_no_noops_lerobot")
+    )
     primary_image_key, wrist_image_key = ds_meta.camera_keys[0], ds_meta.camera_keys[1]
     
     with open(data_args.norm_stats_path, 'r') as f:
@@ -759,10 +775,16 @@ def load_libero_dataset(data_args, model_args, training_args):
         "action": [t / ds_meta.fps for t in range(model_args.chunk_size)],
     }
 
-    dataset = LeRobotDataset(
-        data_args.dataset_root_dir,
+    dataset = MultiLeRobotDataset(
+        # repo_ids = [
+        #     os.path.join(data_args.dataset_root_dir, item) 
+        #         for item in os.listdir(data_args.dataset_root_dir) 
+        #     if os.path.isdir(os.path.join(data_args.dataset_root_dir, item))
+        # ],
+        repo_ids = [
+            "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/datasets/mantis_libero_lerobot/libero_10_no_noops_lerobot"
+        ],
         delta_timestamps=delta_timestamps,
-        video_backend="pyav"
     )
 
     return dataset, norm_stats, primary_image_key, [wrist_image_key]
@@ -794,17 +816,65 @@ def load_aloha_dataset(data_args, model_args, training_args):
     return dataset, norm_stats, primary_image_key, [wrist_image_key]
 
 
-def load_robotwin_dataset(data_args, model_args, training_args):
-    ds_meta_dir = data_args.dataset_root_dir
-    while not os.path.isdir(os.path.join(ds_meta_dir, "meta")):
-        sub_dirs = [
-            os.path.join(ds_meta_dir, d) 
-            for d in os.listdir(ds_meta_dir) 
-            if os.path.isdir(os.path.join(ds_meta_dir, d))
-        ]
-        ds_meta_dir = sub_dirs[0]
+# def load_robotwin_dataset(data_args, model_args, training_args):
+#     ds_meta_dir = data_args.dataset_root_dir
+#     while not os.path.isdir(os.path.join(ds_meta_dir, "meta")):
+#         sub_dirs = [
+#             os.path.join(ds_meta_dir, d) 
+#             for d in os.listdir(ds_meta_dir) 
+#             if os.path.isdir(os.path.join(ds_meta_dir, d))
+#         ]
+#         ds_meta_dir = sub_dirs[0]
     
-    ds_meta = LeRobotDatasetMetadata(ds_meta_dir)
+#     ds_meta = LeRobotDatasetMetadata(ds_meta_dir)
+#     primary_image_key, left_wrist_image_key, right_wrist_image_key = \
+#         ds_meta.camera_keys[0], ds_meta.camera_keys[1], ds_meta.camera_keys[2]
+        
+#     primary_depth_key = None
+
+#     with open(data_args.norm_stats_path, 'r') as f:
+#         norm_stats = json.load(f)
+#     norm_stats = norm_stats[data_args.unnorm_key]
+
+#     common_ts = [0] + [
+#         model_args.chunk_size * i / (model_args.sample_num * ds_meta.fps) 
+#         for i in range(1, model_args.sample_num + 1)
+#     ]
+
+#     if "raw_action" in model_args.action_condition_type:
+#         common_ts.insert(1, model_args.chunk_size / ds_meta.fps)
+#     if model_args.use_history_obs:
+#         common_ts.append(-model_args.history_obs_step / ds_meta.fps)
+
+#     delta_timestamps = {
+#         primary_image_key: list(common_ts),
+#         "action": [t / ds_meta.fps for t in range(model_args.chunk_size)],
+#     }
+
+#     if os.path.isdir(os.path.join(data_args.dataset_root_dir, "meta")):
+#         repo_ids = [data_args.dataset_root_dir]
+#     else:
+#         repo_ids = [
+#             os.path.join(data_args.dataset_root_dir, task, cat)
+#             for task in next(os.walk(data_args.dataset_root_dir))[1]
+#             for cat in ("aloha-agilex_clean_50", "aloha-agilex_randomized_500")
+#         ]
+
+#     dataset = MultiLeRobotDataset(
+#         repo_ids=repo_ids,
+#         delta_timestamps=delta_timestamps,
+#         video_backend="pyav"
+#     )
+
+#     with open(model_args.instruction_folder_path, 'r', encoding='utf-8') as f:
+#         instruction_dict = json.load(f)
+
+#     return dataset, norm_stats, instruction_dict, primary_image_key, primary_depth_key, [left_wrist_image_key, right_wrist_image_key]
+
+
+
+def load_robotwin_dataset(data_args, model_args, training_args):
+    ds_meta = LeRobotDatasetMetadata("/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/datasets/robotwin-clean-and-aug-lerobot/lerobot_robotwin_eef_clean_50/adjust_bottle-demo_clean_collect_200-50")
     primary_image_key, left_wrist_image_key, right_wrist_image_key = \
         ds_meta.camera_keys[0], ds_meta.camera_keys[1], ds_meta.camera_keys[2]
         
@@ -829,25 +899,29 @@ def load_robotwin_dataset(data_args, model_args, training_args):
         "action": [t / ds_meta.fps for t in range(model_args.chunk_size)],
     }
 
-    if os.path.isdir(os.path.join(data_args.dataset_root_dir, "meta")):
-        repo_ids = [data_args.dataset_root_dir]
-    else:
-        repo_ids = [
-            os.path.join(data_args.dataset_root_dir, task, cat)
-            for task in next(os.walk(data_args.dataset_root_dir))[1]
-            for cat in ("aloha-agilex_clean_50", "aloha-agilex_randomized_500")
-        ]
+    target_folders = ["lerobot_robotwin_eef_aug_500", "lerobot_robotwin_eef_clean_50"]
+    repo_ids = []
+
+    for folder_name in target_folders:
+        full_target_path = os.path.join(data_args.dataset_root_dir, folder_name)
+
+        if os.path.exists(full_target_path) and os.path.isdir(full_target_path):
+            for item in os.listdir(full_target_path):
+                sub_path = os.path.join(full_target_path, item)
+                if os.path.isdir(sub_path):
+                    repo_ids.append(sub_path)
 
     dataset = MultiLeRobotDataset(
         repo_ids=repo_ids,
         delta_timestamps=delta_timestamps,
-        video_backend="pyav"
+        # video_backend="pyav"
     )
 
     with open(model_args.instruction_folder_path, 'r', encoding='utf-8') as f:
         instruction_dict = json.load(f)
 
     return dataset, norm_stats, instruction_dict, primary_image_key, primary_depth_key, [left_wrist_image_key, right_wrist_image_key]
+
 
 
 def load_piper_dataset(data_args, model_args, training_args):

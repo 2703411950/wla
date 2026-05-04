@@ -1,21 +1,18 @@
 
 import os
 import sys
-import math
 import tqdm
 import time
-import json
+
 import torch
 import random
 import wandb
 import draccus
-import torchvision
 
 import numpy as np
 from typing import Optional
+from collections import deque
 from dataclasses import dataclass
-from typing import Optional, Dict, Any
-from skimage.util import view_as_blocks
 from mantis_vla_utils import MantisVLA
 
 sys.path.append(os.path.join(os.getcwd(), "LIBERO"))
@@ -26,6 +23,7 @@ from libero_utils import (
     get_libero_dummy_action,
     get_libero_env,
     get_libero_image,
+    get_save_image,
     quat2axisangle,
     save_rollout_video,
 )
@@ -41,6 +39,10 @@ class GenerateConfig:
     run_id_note: Optional[str] = None                # Extra note to add in run ID for logging
     local_log_dir: str = "experiments/libero_eval_logs"  
     norm_file_path: str = "configs/norm_stats.json"
+    unnorm_key: str = "libero_spatial"
+    resize_size: tuple = (256, 256)
+    history_obs_step: int = 8
+    chunk_size: int = 32
 
     use_wandb: bool = False                          # Whether to also log results in Weights & Biases
     wandb_project: str = "YOUR_WANDB_PROJECT"        # Name of W&B project to log to (use default!)
@@ -49,12 +51,6 @@ class GenerateConfig:
     seed: int = 7                                    # Random Seed (for reproducibility)
     model_id: str = None
     checkpoints_dir: str = None
-    max_action_dim: int = 7
-    chunk_size: int = 32
-
-    eval_mode: str = "temporal_ensemble"
-    dynamic_patches_threshold: float = 0.12
-    target_patches_threshold: float = 0.01
 
 
 def set_seed_everywhere(seed: int):
@@ -68,72 +64,17 @@ def set_seed_everywhere(seed: int):
     os.environ["PYTHONHASHSEED"] = str(seed)
 
 
-def calculate_patch_similarity(patches1, patches2):
-    """
-    Computes cosine similarity between two sets of patches.
-    """
-    flat1 = patches1.reshape(len(patches1), -1).astype(np.float32)
-    flat2 = patches2.reshape(len(patches2), -1).astype(np.float32)
-    
-    norm1 = np.linalg.norm(flat1, axis=1)
-    norm2 = np.linalg.norm(flat2, axis=1)
-    
-    dot = np.sum(flat1 * flat2, axis=1)
-    cosine_sim = dot / (norm1 * norm2 + 1e-8)
-    return cosine_sim
-
-
-def patchify(image, patch_size):
-    """
-    Converts an image into non-overlapping patches.
-    """
-    image = np.array(image)
-    assert image.shape[0] % patch_size == 0 and image.shape[1] % patch_size == 0, "Image dimensions must be divisible by patch size."
-
-    if image.ndim == 3:
-        blocks = view_as_blocks(image, block_shape=(patch_size, patch_size, image.shape[2]))
-    else:
-        blocks = view_as_blocks(image, block_shape=(patch_size, patch_size))
-
-    patches = blocks.reshape(-1, patch_size, patch_size, image.shape[2]) if image.ndim == 3 else blocks.reshape(-1, patch_size, patch_size)
-    return patches
-
-
-def find_most_different_patches(img_0, img_1, target_size, grid_size, top_percentage=0.1):
-    patches1 = patchify(img_0, target_size // grid_size)
-    patches2 = patchify(img_1, target_size // grid_size)
-    similarity = calculate_patch_similarity(patches1, patches2)
-
-    total_patches = grid_size * grid_size
-    top_k = int(total_patches * top_percentage)
-
-    patch_scores = [(idx, similarity[idx]) for idx in range(len(similarity))]
-    patch_scores.sort(key=lambda x: x[1], reverse=False)
-    top_different_ids = [idx for idx, _ in patch_scores[:top_k]]
-    return top_different_ids
-
-
-def get_state_stats(norm_file_path, unnorm_key):
-    with open(norm_file_path, "r") as f:
-        norm_stats = json.load(f)
-    return norm_stats[unnorm_key]["observation.state"]
-
-
 @draccus.wrap()
 def eval_libero(cfg: GenerateConfig) -> None:
 
-    # Set random seed
     set_seed_everywhere(cfg.seed)
-
-    # Set action un-normalization key
-    # cfg.unnorm_key = cfg.task_suite_name
-    cfg.unnorm_key = "libero_all"
 
     # Load model
     mantis_vla = MantisVLA(
         cfg.model_id,
         cfg.checkpoints_dir,
-        cfg.norm_file_path
+        cfg.norm_file_path,
+        cfg.unnorm_key
     )
 
     # Initialize local logging
@@ -161,15 +102,10 @@ def eval_libero(cfg: GenerateConfig) -> None:
     print(f"Task suite: {cfg.task_suite_name}")
     log_file.write(f"Task suite: {cfg.task_suite_name}\n")
 
-    # Get expected image dimensions
-    resize_size = [512, 256]
-    
-    state_norm_stats = get_state_stats(cfg.norm_file_path, cfg.unnorm_key)
-    state_high, state_low = np.array(state_norm_stats["max"]), np.array(state_norm_stats["min"])
-
     # Start evaluation
-    total_episodes, total_successes, total_inference_count = 0, 0, 0
+    total_episodes, total_successes = 0, 0
     for task_id in tqdm.tqdm(range(num_tasks_in_suite)):
+    # for task_id in [3]:
         # Get task
         task = task_suite.get_task(task_id)
 
@@ -180,7 +116,7 @@ def eval_libero(cfg: GenerateConfig) -> None:
         env, task_description = get_libero_env(task, cfg.model_family, resolution=512)
 
         # Start episodes
-        task_episodes, task_successes, task_inference_count = 0, 0, 0
+        task_episodes, task_successes = 0, 0
         for episode_idx in tqdm.tqdm(range(cfg.num_trials_per_task)):
             print(f"\nTask: {task_description}")
             log_file.write(f"\nTask: {task_description}\n")
@@ -207,78 +143,74 @@ def eval_libero(cfg: GenerateConfig) -> None:
 
             print(f"Starting episode {task_episodes+1}...")
             log_file.write(f"Starting episode {task_episodes+1}...\n")
-
-            if cfg.eval_mode in ["action_chunking", "adaptive_temporal_ensemble"]:
-                query_frequency = cfg.chunk_size
-            elif cfg.eval_mode in ["temporal_ensemble"]:
-                query_frequency = 1
-            all_time_actions = np.zeros(
-                (max_steps + cfg.num_steps_wait, max_steps + cfg.num_steps_wait + cfg.chunk_size, cfg.max_action_dim),
-                dtype=np.float64
-            )
             
             t = 0
-            previous_img = None
+            history_obs = None
+            action_queue = []
+            action_counter = 0
+
+            obs_deque = deque(maxlen=cfg.history_obs_step)
+
             while t < max_steps + cfg.num_steps_wait:
                 if t < cfg.num_steps_wait:
                     obs, reward, done, info = env.step(get_libero_dummy_action(cfg.model_family))
+                    save_img = get_save_image(obs)
+                    replay_images.append(save_img)
                     t += 1
                     continue
-
-                img, save_img = get_libero_image(obs, resize_size)    
-                replay_images.append(save_img[0])
-                state = np.concatenate(
-                    (obs["robot0_eef_pos"], quat2axisangle(obs["robot0_eef_quat"]), obs["robot0_gripper_qpos"])
-                )
                 
-                state = 2 * (state - state_low) / (state_high - state_low) - 1
-
-                observation = {
-                    "full_image": img,
-                    "state": torch.from_numpy(state).float().unsqueeze(0).to("cuda")
-                }                
-
-                if (t - cfg.num_steps_wait) % query_frequency == 0:
-                    actions, top_relation_indices, num_patches = mantis_vla.inference(
-                        observation, 
-                        task_description, 
-                        unnorm_key=cfg.unnorm_key,
-                        eval_mode=cfg.eval_mode,
-                        target_patches_threshold=cfg.target_patches_threshold,
+                save_img = get_save_image(obs)
+                replay_images.append(save_img)
+                
+                if not action_queue:
+                    history_obs = obs_deque[0] if obs_deque else None
+                        
+                    img = get_libero_image(history_obs, obs, cfg.resize_size)    
+                    state = np.concatenate(
+                        (obs["robot0_eef_pos"], quat2axisangle(obs["robot0_eef_quat"]), obs["robot0_gripper_qpos"])
                     )
-                    all_time_actions[t, t:t + cfg.chunk_size] = actions
-                    task_inference_count += 1
-                    total_inference_count += 1
 
-                if cfg.eval_mode in ["adaptive_temporal_ensemble"] and previous_img is not None:
-                    grid_size = int(math.sqrt(num_patches)) 
-                    target_size = ((img[0].shape[1] + grid_size - 1) // grid_size) * grid_size
-                    img_0 = torchvision.transforms.functional.to_pil_image(previous_img).resize((target_size, target_size))
-                    img_1 = torchvision.transforms.functional.to_pil_image(img[0]).resize((target_size, target_size))
+                    observation = {
+                        "full_image": img,
+                        "state": state,
+                    }
+
+                    actions = mantis_vla.inference(
+                        observation, 
+                        task_description,
+                    )
+                    actions = actions.clone()
+                    actions[..., -1] = torch.where(actions[..., -1] >= 0.5, -1.0, 1.0)
+                    # actions = actions[:4]
                     
-                    top_different_ids = find_most_different_patches(img_0, img_1, target_size, grid_size, top_percentage=cfg.dynamic_patches_threshold)
-                    query_frequency = 1 if set(top_different_ids) & set(top_relation_indices) else cfg.chunk_size      
+                    action_queue = actions.tolist()
+                    action_counter = 0
 
-                actions_for_curr_step = all_time_actions[:, t]
-                mask = np.any(actions_for_curr_step != 0, axis=1)
-                actions_for_curr_step = actions_for_curr_step[mask]        
-                if len(actions_for_curr_step) == 1:
-                    raw_action = actions_for_curr_step.squeeze()
-                else:
-                    k = 0.01
-                    exp_weights = np.exp(-k * np.arange(len(actions_for_curr_step)))
-                    exp_weights /= exp_weights.sum()
-                    exp_weights = exp_weights[:, None]
-                    raw_action = (actions_for_curr_step * exp_weights).sum(axis=0)
+                current_action = action_queue.pop(0)
+                obs_deque.append(obs)
 
-                obs, reward, done, info = env.step(raw_action.tolist())
+                obs, reward, done, info = env.step(current_action)
+                
+                ################## Save inferenced images ##################
+                # if action_counter in [7, 15, 23, 31]:
+                #     from PIL import Image
+                #     import datetime
+                #     img = obs["agentview_image"]
+                #     img = img[::-1, ::-1]
+                #     img = np.ascontiguousarray(img)
+                #     img = Image.fromarray(img)
+                #     timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+                #     img.save(f"/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/experiments/test_images/world_model_imgs_gt_{timestamp}_{action_counter + 1}.png")
+                ############################################################
+
+                action_counter += 1
+                t += 1
+
                 if done:
                     task_successes += 1
                     total_successes += 1
                     break
-                t += 1
-                previous_img = img[0]
-
+    
             task_episodes += 1
             total_episodes += 1
 
@@ -299,12 +231,8 @@ def eval_libero(cfg: GenerateConfig) -> None:
 
         print(f"Current task success rate: {float(task_successes) / float(task_episodes)}")
         print(f"Current total success rate: {float(total_successes) / float(total_episodes)}")
-        print(f"Current task inference count: {float(task_inference_count) / float(task_episodes)}")
-        print(f"Current total inference count: {float(total_inference_count) / float(total_episodes)}")
         log_file.write(f"Current task success rate: {float(task_successes) / float(task_episodes)}\n")
         log_file.write(f"Current total success rate: {float(total_successes) / float(total_episodes)}\n")
-        log_file.write(f"Current task inference count: {float(task_inference_count) / float(task_episodes)}\n")
-        log_file.write(f"Current total inference count: {float(total_inference_count) / float(total_episodes)}\n")
         log_file.flush()
 
         if cfg.use_wandb:

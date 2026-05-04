@@ -77,8 +77,8 @@ class MLLMInContext(PreTrainedModel):
 
         self.mllm_backbone = Qwen3VLForConditionalGeneration.from_pretrained(
             config.mllm_id, 
-            attn_implementation="flash_attention_2",
-            # attn_implementation="eager",
+            # attn_implementation="flash_attention_2",
+            attn_implementation="eager",
             dtype=torch.bfloat16,
         )
         self.mllm_backbone.model.config.use_sliding_window = False
@@ -197,7 +197,8 @@ class MLLMInContext(PreTrainedModel):
                 nn.Linear(1024, self.mllm_hidden_size)
             )
         elif "learnable_action_token" in self.config.action_condition_type:
-            self.learnable_action_token = nn.Parameter(torch.randn(1, self.config.chunk_size, self.mllm_hidden_size))
+            # self.learnable_action_token = nn.Parameter(torch.randn(1, self.config.chunk_size, self.mllm_hidden_size))
+            self.learnable_action_token = nn.Parameter(torch.zeros(1, self.config.chunk_size, self.mllm_hidden_size))
 
     def get_tokenizer(self):
         return self.tokenizer
@@ -467,7 +468,7 @@ class MLLMInContext(PreTrainedModel):
         prompt_embeds = mllm_output.hidden_states
         embeddings = mllm_output.hidden_states[0]
 
-        repeats = action_cond_features.shape[0] // input_ids.shape[0]
+        repeats = 1 if action_cond_features is None else action_cond_features.shape[0] // input_ids.shape[0]
         if repeats > 1:
             input_ids = input_ids.repeat_interleave(repeats, dim=0)
             attention_mask = attention_mask.repeat_interleave(repeats, dim=0)
@@ -510,17 +511,22 @@ class MLLMInContext(PreTrainedModel):
                     batch_size, -1, layer.size(-1)
                 )
                 prompt_embeds_all_layer.append(prompt_embeds_per_layer)
-            
-            prompt_embeds_all_layer =[
-                self.connector(torch.cat([embeddings, action_cond_features, prompt_embeds_layer], dim=1))
-                # self.connector(torch.cat([action_cond_features, prompt_embeds_layer], dim=1))
+
+            prefix_tensors =[embeddings, action_cond_features] if action_cond_features is not None else [embeddings]
+            prompt_embeds_all_layer = [
+                self.connector(torch.cat(prefix_tensors + [prompt_embeds_layer], dim=1))
                 for prompt_embeds_layer in prompt_embeds_all_layer
             ]
+
             expected_layers = len(self.transformer.transformer_blocks)
             
+            mid_mask =[
+                torch.ones(batch_size, action_cond_features.shape[1], dtype=attention_mask.dtype, device=attention_mask.device)
+            ] if action_cond_features is not None else[]
+
             attention_mask = torch.cat([
                 attention_mask[embeddings_mask].view(batch_size, -1), 
-                torch.ones(batch_size, action_cond_features.shape[1], dtype=attention_mask.dtype, device=attention_mask.device), 
+                *mid_mask,
                 attention_mask[prompt_embeds_mask].view(batch_size, -1)
             ], dim=1)
 

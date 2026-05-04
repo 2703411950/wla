@@ -173,7 +173,8 @@ class MantisTrainer(Trainer):
         prediction_loss_only: bool,
         ignore_keys: Optional[List[str]] = None,
     ) -> Tuple[Optional[torch.Tensor], Optional[torch.Tensor], Optional[torch.Tensor]]:
-        inputs["action_cond"] = inputs["action_cond"][0][0]
+        if inputs.get("action_cond") is not None:
+            inputs["action_cond"] = inputs["action_cond"][0][0]
         inputs = self._prepare_inputs(inputs)
 
         inputs['input_images'] = [

@@ -45,8 +45,8 @@ max_steps: 50000
 eval_steps: 2000
 save_steps: 5000
 
-max_action_dim: 50
-max_state_dim: 50
+max_action_dim: 32
+max_state_dim: 32
 chunk_size: 64
 use_history_obs: true
 history_obs_step: 8
@@ -86,4 +86,4 @@ unnorm_key: piper_put_object_into_bag
 output_dir: output_piper_put_object_into_bag_image_action
 save_dir: checkpoints_piper_put_object_into_bag_image_action
 save_part_checkpoints: True
-resume_from_checkpoint: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/cache_models/robotwin_all_image_action
+resume_from_checkpoint: /inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/output_piper_put_object_into_bag_image_action_old/mantis_piper_put_object_into_bag_image_action/checkpoint-45000

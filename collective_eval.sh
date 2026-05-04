@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # 定义 4 个任务名称和 2 个评测环境
-TASKS=("stamp_seal" "turn_switch")
+TASKS=("place_object_basket" "place_object_scale")    
 ENVS=("demo_clean" "demo_randomized")
 
 # 计数器，用于均匀分配 0,1,2,3 号显卡
@@ -13,7 +13,7 @@ for TASK in "${TASKS[@]}"; do
     for ENV in "${ENVS[@]}"; do
         
         # 计算显卡 ID (0, 1, 2, 3 循环分配)
-        GPU_ID=$((INDEX % 4))
+        GPU_ID=$((INDEX % 2))
         
         # 格式化 tmux 会话名称 (例如将 demo_clean 转为 clean，拼接出 click_alarmclock_clean)
         ENV_SUFFIX=${ENV#demo_}
@@ -26,7 +26,7 @@ for TASK in "${TASKS[@]}"; do
         
         # 2. 发送环境初始化命令
         # 注意：此处加上 sleep 是为了防止 8 个终端同时执行 conda init 从而引发修改 ~/.bashrc 的读写冲突
-        tmux send-keys -t "${SESSION_NAME}" "conda init" C-m
+        tmux send-keys -t "${SESSION_NAME}" "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/miniconda3/bin/conda init" C-m
         tmux send-keys -t "${SESSION_NAME}" "sleep 1" C-m
         tmux send-keys -t "${SESSION_NAME}" "source ~/.bashrc" C-m
         

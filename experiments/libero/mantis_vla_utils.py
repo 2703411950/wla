@@ -8,6 +8,7 @@ from typing import Optional, Dict, Any
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from models.mantis import Mantis
+from utils.transforms import normalize_and_pad, unnormalize_and_unpad
 
 
 class MantisVLA:
@@ -18,123 +19,102 @@ class MantisVLA:
         model_id: str,
         checkpoints_dir: str,
         norm_file_path: str,
+        unnorm_key: str,
         target_image_size: int = 512,
         vae_downsample_f: int = 32,
-        device: Optional[str] = None,
-    ):
-        
-        # --- Device Setup ---
-        if device is None:
-            self.device = "cuda" if torch.cuda.is_available() else "cpu"
-            print(f"Using device: {self.device}")
-        else:
-            self.device = device
-            print(f"Using specified device: {self.device}")
+        max_state_dim: int = 8,
+        original_action_dim: int = 7,
+    ):        
+        print(f"Loading model from: {model_id}")
+        input_size = target_image_size // vae_downsample_f
 
-        if self.device.startswith("cuda"):
-             if not torch.cuda.is_available():
-                  raise RuntimeError(f"CUDA is not available, but device '{self.device}' was specified.")
-             gpu_id = int(self.device.split(":")[-1]) if ":" in self.device else 0
-             if gpu_id >= torch.cuda.device_count():
-                  raise RuntimeError(f"CUDA device {gpu_id} not available. Only {torch.cuda.device_count()} devices found.")
+        self.model = Mantis.from_pretrained(
+            model_id,
+            input_size=input_size,
+        )
 
-        # --- Load Main Model ---
-        try:
-            print(f"Loading model from: {model_id}")
-            input_size = target_image_size // vae_downsample_f
-
-            self.model = Mantis.from_pretrained(
-                model_id,
-                input_size=input_size,
-                ignore_mismatched_sizes=True,
+        if checkpoints_dir: 
+            print(f"Loading checkpoints from: {checkpoints_dir}")
+            state_dict = torch.load(
+                f"{checkpoints_dir}/model.pt",
+                map_location='cpu'
             )
+            self.model.load_state_dict(state_dict)
 
-            if checkpoints_dir: 
-                print(f"Loading checkpoints from: {checkpoints_dir}")
-                state_dict = torch.load(
-                    f"{checkpoints_dir}/model.pt",
-                    map_location='cpu'
-                )
-                self.model.load_state_dict(state_dict)
+        if hasattr(self.model.model, 'transformer'):
+            del self.model.model.transformer
+        if hasattr(self.model.model, 'connector'):
+            del self.model.model.connector
+        if hasattr(self.model.model, 'vae'):
+            del self.model.model.vae
 
-            if hasattr(self.model.model, 'transformer'):
-                del self.model.model.transformer
-            if hasattr(self.model.model, 'connector'):
-                del self.model.model.connector
-            if hasattr(self.model.model, 'vae'):
-                del self.model.model.vae
+        self.model.to("cuda")
+        self.model.eval()
 
-            self.model.to("cuda")
-            self.model.eval()
-
-            with open(norm_file_path, "r") as f:
-                norm_stats = json.load(f)
-            self.norm_stats = norm_stats
-
-        except Exception as e:
-            raise RuntimeError(f"Error loading model from {model_id}: {e}")        
+        with open(norm_file_path, "r") as f:
+            norm_stats = json.load(f)
+        self.norm_stats = norm_stats[unnorm_key]
+        
+        self.max_state_dim = max_state_dim
+        self.original_action_dim = original_action_dim
+  
 
     @torch.inference_mode()
     def inference(
         self, 
         observation: dict, 
         instruction: str, 
-        unnorm_key: str = None, 
-        eval_mode: str = None, 
-        target_patches_threshold: float = 0.0,
     ) -> np.ndarray:
         
         image = observation["full_image"]
-        image = [image]
+        states = observation["state"]
+        
+        states = torch.tensor(states)
+        states, _ = normalize_and_pad(states, self.norm_stats['observation.state'], self.max_state_dim)
+        states = states.unsqueeze(0)
+        
+        model_dtype = next(self.model.model.policy_head.parameters()).dtype
+        model_device = next(self.model.model.policy_head.parameters()).device
+        states = states.to(dtype=model_dtype, device=model_device)
 
         model = self.model.module if hasattr(self.model, "module") else self.model
         with torch.no_grad():
             with torch.autocast(device_type='cuda', dtype=torch.bfloat16):
-                output_action = model.sample_actions(
+                actions = model.sample_actions(
                     caption=instruction,
                     input_images=image,
                     num_images_per_prompt=1,
-                    eval_mode=eval_mode,
-                    states=observation["state"]
+                    states=states
                 )
-                
-                relation, num_patches = None, None
 
-        action_norm_stats = self.get_action_stats(unnorm_key)
-        action_high, action_low = np.array(action_norm_stats["max"]), np.array(action_norm_stats["min"])
+        actions = torch.tensor(actions)
+        actions = unnormalize_and_unpad(actions, self.norm_stats['action'], self.original_action_dim)
+        
 
-        unnorm_actions = (
-            0.5 * (output_action + 1) * (action_high - action_low)
-            + action_low
-        )
-        unnorm_actions[..., -1] = np.where(unnorm_actions[..., -1] >= 0.5, -1.0, 1.0)
+        ################## Save inferenced images ##################
+        # import datetime
+        # zero_rows_list = [24, 16, 8, 0]
+        # for i, zero_rows in enumerate(zero_rows_list):
+        #     action_cond = actions.clone()
+        #     action_cond[..., -1] = torch.where(action_cond[..., -1] >= 0.5, 0.0, 1.0)
+        #     action_cond[32 - zero_rows:, :] = 0
+            
+        #     print(action_cond.type)
+        #     print(action_cond.shape)
+        #     print(action_cond)
+            
+        #     with torch.no_grad():
+        #         with torch.autocast(device_type='cuda', dtype=torch.bfloat16):
+        #             samples, _ = model.sample_images(
+        #                 caption=instruction,
+        #                 input_images=image,
+        #                 negative_prompt="",
+        #                 num_inference_steps=30,
+        #                 num_images_per_prompt=1,
+        #                 action_cond=action_cond.to(model_dtype)
+        #             )
+        #     timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        #     samples[0].save(f"/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/RoboTwin/policy/Mantis_flow_depth_use_metaquery/experiments/test_images/world_model_imgs_{timestamp}_{i}.png")
+        ############################################################
 
-        top_relation_indices = None
-        if eval_mode in ["adaptive_temporal_ensemble"] and relation is not None:
-            top_k = int(len(relation) * target_patches_threshold)
-            top_relation_indices = torch.topk(relation, top_k).indices.tolist()
-
-        return unnorm_actions, top_relation_indices, num_patches
-
-    @staticmethod
-    def _check_unnorm_key(norm_stats: Dict[str, Dict[str, Any]], unnorm_key: Optional[str]) -> str:
-        if unnorm_key is None:
-            assert len(norm_stats) == 1, (
-                f"Your model was trained on more than one dataset, "
-                f"please pass a `unnorm_key` from the following options to choose the statistics "
-                f"used for un-normalizing actions: {norm_stats.keys()}"
-            )
-            unnorm_key = next(iter(norm_stats.keys()))
-
-        assert unnorm_key in norm_stats, (
-            f"The `unnorm_key` you chose is not in the set of available dataset statistics, "
-            f"please choose from: {norm_stats.keys()}"
-        )
-        return unnorm_key
-    
-    def get_action_stats(self, unnorm_key: Optional[str] = None) -> Dict[str, Any]:
-        """Get all the logged statistics for the given dataset."""
-        unnorm_key = self._check_unnorm_key(self.norm_stats, unnorm_key)
-        return self.norm_stats[unnorm_key]["action"]
-
-
+        return actions

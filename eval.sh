@@ -22,3 +22,5 @@ python script/eval_policy.py --config policy/$policy_name/deploy_policy.yml \
     --seed ${seed} \
     --policy_name ${policy_name} 
     # [TODO] add parameters here
+
+# bash eval.sh place_bread_basket demo_clean Mantis_flow_depth_use_metaquery 0 0
