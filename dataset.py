@@ -312,10 +312,18 @@ class VideoRawDataset(torch.utils.data.Dataset):
         frames = VideoDecoder(mp4_file, device='cpu')
             
         history_idx = max(0, frame_id - self.history_obs_step) if self.history_obs_step else None
-        target_idxs = [frame_id + self.chunk_size] +[
-            frame_id + int(self.chunk_size * j / max(1, self.sample_num)) 
-            for j in range(1, self.sample_num + 1)
-        ]
+        if "raw_action" in self.model_args.action_condition_type:
+            target_idxs = [frame_id + self.chunk_size] +[
+                frame_id + int(self.chunk_size * j / max(1, self.sample_num)) 
+                for j in range(1, self.sample_num + 1)
+            ]
+        elif "learnable_action_token" in self.model_args.action_condition_type:
+            target_idxs = [
+                frame_id + int(self.chunk_size * j / self.sample_num) 
+                for j in range(1, self.sample_num + 1)
+            ]
+        else:
+            target_idxs = [frame_id + self.chunk_size]
         
         return {
             "history_image": frames[history_idx] if history_idx is not None else None,
@@ -367,12 +375,13 @@ class VideoDatasetWrapper(torch.utils.data.Dataset):
         target_images = item["target_images"]
         if self.is_train:
             target_images = [self.target_transform(img) for img in target_images]
+        
+        action_cond = None
+        sample_num, chunk_size = self.model_args.sample_num, self.model_args.chunk_size
+        if "learnable_action_token" in self.model_args.action_condition_type:
+            limits = torch.arange(1, sample_num + 1, dtype=torch.float32).unsqueeze(1) * chunk_size // sample_num
+            action_cond = (torch.arange(chunk_size, dtype=torch.float32) < limits).unsqueeze(-1)
 
-        action_cond = torch.zeros(
-            self.model_args.sample_num + 1, 
-            self.model_args.chunk_size, 
-            self.model_args.max_action_dim
-        )
 
         return {
             "caption": caption,
@@ -785,32 +794,6 @@ def load_libero_dataset(data_args, model_args, training_args):
             "/inspire/hdd/project/qproject-fundationmodel/yangyi-253108120173/yangyi/datasets/mantis_libero_lerobot/libero_10_no_noops_lerobot"
         ],
         delta_timestamps=delta_timestamps,
-    )
-
-    return dataset, norm_stats, primary_image_key, [wrist_image_key]
-
-
-def load_aloha_dataset(data_args, model_args, training_args):
-    ds_meta = LeRobotDatasetMetadata(os.path.join(data_args.dataset_root_dir, '7'))
-    primary_image_key, wrist_image_key = ds_meta.camera_keys[0], ds_meta.camera_keys[2]
-    
-    with open(data_args.norm_stats_path, 'r') as f:
-        norm_stats = json.load(f)
-    norm_stats = norm_stats[data_args.unnorm_key]
-
-    delta_timestamps = {
-        primary_image_key: [0, model_args.chunk_size / ds_meta.fps],
-        
-        "action": [t / ds_meta.fps for t in range(model_args.chunk_size)],
-    }
-
-    dataset = MultiLeRobotDataset(
-        repo_ids = [
-            os.path.join(data_args.dataset_root_dir, item) 
-                for item in os.listdir(data_args.dataset_root_dir) 
-            if os.path.isdir(os.path.join(data_args.dataset_root_dir, item))
-        ],
-        delta_timestamps=delta_timestamps
     )
 
     return dataset, norm_stats, primary_image_key, [wrist_image_key]
