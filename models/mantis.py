@@ -132,7 +132,8 @@ class Mantis(PreTrainedModel):
 
     def forward(
         self, pixel_values=None, input_ids=None, attention_mask=None, **kwargs
-    ):        
+    ):
+        tactile_tokens = self.model.encode_tactile_tokens(kwargs.get("tactile_images", None))
         mllm_output = self.model.mllm_backbone(
             input_ids=input_ids,
             pixel_values=pixel_values,
@@ -153,12 +154,18 @@ class Mantis(PreTrainedModel):
 
             latents = self.vae.encode(target_images).latent
             
-            latent_depth = (
-                self.vae.encode(target_depths).latent 
-                if target_depths is not None and "depth" in self.training_mode
-                else torch.zeros_like(latents)
-            )
-            latents = torch.cat([latents, latent_depth], dim=1)
+            if "depth" in self.training_mode or self.config.in_channels > latents.shape[1]:
+                latent_depth = (
+                    self.vae.encode(target_depths).latent
+                    if target_depths is not None and "depth" in self.training_mode
+                    else torch.zeros_like(latents)
+                )
+                latents = torch.cat([latents, latent_depth], dim=1)
+            if latents.shape[1] != self.config.in_channels:
+                raise ValueError(
+                    f"Latent channel mismatch: got {latents.shape[1]}, "
+                    f"but config.in_channels={self.config.in_channels}"
+                )
 
             if (
                 "shift_factor" in self.vae.config
@@ -208,6 +215,7 @@ class Mantis(PreTrainedModel):
                 attention_mask=attention_mask,
                 mllm_output=mllm_output,
                 action_cond_features=action_cond_features,
+                tactile_tokens=tactile_tokens,
             )
 
             model_pred = self.model(
@@ -223,7 +231,7 @@ class Mantis(PreTrainedModel):
             )
             
             diff = weighting.float() * (model_pred.float() - target.float()) ** 2
-            if not (target_depths is not None and "depth" in self.training_mode):
+            if latents.shape[1] > 32 and target_depths is None:
                 diff = diff[:, :self.config.in_channels // 2]
 
             image_loss = diff.mean()
@@ -236,6 +244,7 @@ class Mantis(PreTrainedModel):
             action_prompt_embeds = self.model.encode_condition_action(
                 input_ids=input_ids,
                 mllm_output=mllm_output, 
+                tactile_tokens=tactile_tokens,
             )
 
             repeated_diffusion_steps = self.config.repeated_diffusion_steps
@@ -463,6 +472,7 @@ class Mantis(PreTrainedModel):
             attention_mask=attention_mask,
             mllm_output=mllm_output,
             action_cond_features=action_cond_features,
+            tactile_tokens=self.model.encode_tactile_tokens(kwargs.get("tactile_images", None)),
         )
         # Convert to float32 before saving
         for t in tqdm(
@@ -584,6 +594,7 @@ class Mantis(PreTrainedModel):
         action_prompt_embeds = self.model.encode_condition_action(
             input_ids=input_ids,
             mllm_output=mllm_output, 
+            tactile_tokens=self.model.encode_tactile_tokens(kwargs.get("tactile_images", None)),
         )
         
         with torch.autocast("cuda", dtype=torch.float32):

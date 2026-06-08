@@ -33,18 +33,25 @@ class LeRobotTrainDataset(torch.utils.data.Dataset):
         language_dataset=None,
         instruction_dict=None,
         primary_depth_key=None,
+        tactile_image_key=None,
     ):
         self.dataset = base_dataset
         self.target_transform = target_transform
         self.primary_image_key = primary_image_key
         self.primary_depth_key = primary_depth_key
         self.auxiliary_image_key = auxiliary_image_key
+        self.tactile_image_key = tactile_image_key or []
         self.norm_stats = norm_stats
         self.model_args = model_args
         self.language_dataset = language_dataset
         self.instruction_dict = instruction_dict
         self.primary_image_transform = _make_transform(primary_image_size)
         self.auxiliary_image_transform = _make_transform(auxiliary_image_size)
+        self.tactile_image_transform = v2.Compose([
+            lambda img: resize_with_pad(img, auxiliary_image_size),
+            v2.ToImage(),
+            v2.ToDtype(torch.float32, scale=True),
+        ])
 
     def __len__(self):
         return len(self.dataset)
@@ -102,6 +109,11 @@ class LeRobotTrainDataset(torch.utils.data.Dataset):
             if img is not None else None
             for (img, transform), mask in zip(input_imgs, null_mask)
         ]
+
+        if self.model_args.use_tactile_encoder and self.tactile_image_key:
+            result["tactile_images"] = torch.stack([
+                self.tactile_image_transform(item[key]) for key in self.tactile_image_key
+            ], dim=0)
         
         if self.language_dataset is not None:
             random_idx = random.randint(0, len(self.language_dataset) - 1)
@@ -120,17 +132,24 @@ class LeRobotEvalDataset(torch.utils.data.Dataset):
         norm_stats,
         model_args,
         instruction_dict,
-        primary_depth_key=None
+        primary_depth_key=None,
+        tactile_image_key=None,
     ):
         self.dataset = base_dataset
         self.primary_image_key = primary_image_key
         self.primary_depth_key = primary_depth_key
         self.auxiliary_image_key = auxiliary_image_key
+        self.tactile_image_key = tactile_image_key or []
         self.norm_stats = norm_stats
         self.model_args = model_args
         self.instruction_dict = instruction_dict
         self.primary_image_transform = _make_transform(primary_image_size)
         self.auxiliary_image_transform = _make_transform(auxiliary_image_size)
+        self.tactile_image_transform = v2.Compose([
+            lambda img: resize_with_pad(img, auxiliary_image_size),
+            v2.ToImage(),
+            v2.ToDtype(torch.float32, scale=True),
+        ])
 
     def __len__(self):
         return len(self.dataset)
@@ -180,6 +199,10 @@ class LeRobotEvalDataset(torch.utils.data.Dataset):
             transform(img) if img is not None else None
             for (img, transform) in input_imgs
         ]
+        if self.model_args.use_tactile_encoder and self.tactile_image_key:
+            result["tactile_images"] = torch.stack([
+                self.tactile_image_transform(item[key]) for key in self.tactile_image_key
+            ], dim=0)
         return result
 
 
@@ -394,6 +417,13 @@ class VideoDatasetWrapper(torch.utils.data.Dataset):
 def _collate_fn(batch, tokenize_func, tokenizer, model_args):
     input_images = [example.get("input_images") for example in batch]
     return_dict = {"input_images": input_images}
+
+    if model_args.use_tactile_encoder:
+        tactile_images = [example.get("tactile_images") for example in batch]
+        if any(item is not None for item in tactile_images):
+            if not all(item is not None for item in tactile_images):
+                raise ValueError("Some samples are missing tactile_images while use_tactile_encoder is enabled.")
+            return_dict["tactile_images"] = torch.stack(tactile_images, dim=0)
     
     if "image" in model_args.training_mode:
         return_dict["target_images"] = torch.stack([item for example in batch for item in example["target_images"]])
@@ -458,7 +488,7 @@ def get_train_datasets(data_args, training_args, model_args, tokenize_func, toke
         random.seed(training_args.data_seed)
         eval_dataset = torch.utils.data.Subset(
             train_dataset,
-            random.sample(range(len(train_dataset)), training_args.world_size)
+            random.sample(range(len(train_dataset)), min(len(train_dataset), training_args.world_size))
         )
         
         train_dataset = EgodexDatasetWrapper(
@@ -520,6 +550,49 @@ def get_train_datasets(data_args, training_args, model_args, tokenize_func, toke
         gt_images = [ground_truth_transform(sample["target_images"][0]) for sample in eval_dataset]
         gt_depths = None
         
+
+    elif "custom_lerobot" in data_args.train_datasets:
+        train_dataset, norm_stats, primary_image_key, auxiliary_image_key, tactile_image_key = load_custom_lerobot_dataset(
+            data_args, model_args, training_args
+        )
+        random.seed(training_args.data_seed)
+        eval_dataset = torch.utils.data.Subset(
+            train_dataset,
+            random.sample(range(len(train_dataset)), training_args.world_size)
+        )
+
+        train_dataset = LeRobotTrainDataset(
+            base_dataset=train_dataset,
+            target_transform=target_transform,
+            primary_image_size=data_args.primary_image_size,
+            auxiliary_image_size=data_args.auxiliary_image_size,
+            primary_image_key=primary_image_key,
+            primary_depth_key=None,
+            auxiliary_image_key=auxiliary_image_key,
+            norm_stats=norm_stats,
+            model_args=model_args,
+            language_dataset=None,
+            instruction_dict=None,
+            tactile_image_key=tactile_image_key,
+        )
+
+        eval_dataset = LeRobotEvalDataset(
+            base_dataset=eval_dataset,
+            primary_image_size=data_args.primary_image_size,
+            auxiliary_image_size=data_args.auxiliary_image_size,
+            primary_image_key=primary_image_key,
+            primary_depth_key=None,
+            auxiliary_image_key=auxiliary_image_key,
+            norm_stats=norm_stats,
+            model_args=model_args,
+            instruction_dict=None,
+            tactile_image_key=tactile_image_key,
+        )
+
+        src_idx = 1 if model_args.use_history_obs else 0
+        src_images = [ground_truth_transform(sample["input_images"][src_idx]) for sample in eval_dataset]
+        gt_images = [ground_truth_transform(sample["target_images"][0]) for sample in eval_dataset]
+        gt_depths = None
 
     elif "libero" in data_args.train_datasets:
         train_dataset, norm_stats, primary_image_key, auxiliary_image_key = load_libero_dataset(data_args, model_args, training_args)
@@ -756,6 +829,86 @@ def load_language_dataset(data_args, training_args):
     random.seed(training_args.data_seed)
     random.shuffle(language_dataset)
     return language_dataset
+
+
+def _find_lerobot_repos(root_dir):
+    if os.path.isdir(os.path.join(root_dir, "meta")):
+        return [root_dir]
+
+    repo_ids = []
+    for current_root, dirs, _ in os.walk(root_dir):
+        if "meta" in dirs:
+            repo_ids.append(current_root)
+            dirs[:] = []
+
+    repo_ids = sorted(set(repo_ids))
+    if not repo_ids:
+        raise FileNotFoundError(
+            f"No LeRobot dataset repo found under {root_dir}. "
+            "Expected a dataset directory containing meta/."
+        )
+    return repo_ids
+
+
+def load_custom_lerobot_dataset(data_args, model_args, training_args):
+    repo_roots = _find_lerobot_repos(data_args.dataset_root_dir)
+    repo_ids = [os.path.basename(repo_root.rstrip(os.sep)) for repo_root in repo_roots]
+    ds_meta = LeRobotDatasetMetadata(repo_ids[0], root=repo_roots[0])
+    if not ds_meta.camera_keys:
+        raise ValueError(f"No camera keys found in LeRobot metadata: {repo_roots[0]}")
+
+    camera_keys = list(ds_meta.camera_keys)
+    primary_image_key = data_args.primary_image_key or camera_keys[0]
+    auxiliary_image_key = (
+        list(data_args.auxiliary_image_keys)
+        if data_args.auxiliary_image_keys is not None
+        else list(camera_keys[1:3])
+    )
+    tactile_image_key = list(data_args.tactile_image_keys or [])
+
+    selected_keys = [primary_image_key] + auxiliary_image_key + tactile_image_key
+    missing_keys = [key for key in selected_keys if key not in camera_keys]
+    if missing_keys:
+        raise ValueError(
+            f"Configured image key(s) not found in {repo_roots[0]}: {missing_keys}. "
+            f"Available camera keys: {camera_keys}"
+        )
+
+    with open(data_args.norm_stats_path, "r") as f:
+        all_norm_stats = json.load(f)
+    norm_stats = all_norm_stats[data_args.unnorm_key]
+
+    common_ts = [0] + [
+        model_args.chunk_size * i / (model_args.sample_num * ds_meta.fps)
+        for i in range(1, model_args.sample_num + 1)
+    ]
+
+    if "raw_action" in model_args.action_condition_type:
+        common_ts.insert(1, model_args.chunk_size / ds_meta.fps)
+    if model_args.use_history_obs:
+        common_ts.append(-model_args.history_obs_step / ds_meta.fps)
+
+    delta_timestamps = {
+        primary_image_key: list(common_ts),
+        "action": [t / ds_meta.fps for t in range(model_args.chunk_size)],
+    }
+
+    dataset_cls = LeRobotDataset if len(repo_ids) == 1 else MultiLeRobotDataset
+    if len(repo_roots) == 1:
+        dataset = dataset_cls(
+            repo_ids[0],
+            root=repo_roots[0],
+            delta_timestamps=delta_timestamps,
+        )
+    else:
+        common_root = os.path.commonpath(repo_roots)
+        dataset = dataset_cls(
+            repo_ids,
+            root=common_root,
+            delta_timestamps=delta_timestamps,
+        )
+
+    return dataset, norm_stats, primary_image_key, auxiliary_image_key, tactile_image_key
 
 
 def load_libero_dataset(data_args, model_args, training_args):

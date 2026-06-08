@@ -12,13 +12,13 @@ from diffusers import SanaTransformer2DModel
 from diffusers.models.modeling_outputs import Transformer2DModelOutput
 from transformers import PretrainedConfig, PreTrainedModel, AutoProcessor
 from transformers import (
-    # Qwen2_5_VLForConditionalGeneration,
     Qwen3VLForConditionalGeneration,
     # AutoModelForImageTextToText,
     Qwen2Config,
 )
 
 from models.transformer_encoder import Qwen2Encoder
+from models.tactile_encoder import TactileEncoder
 from .action_model.action_model import LayerwiseFlowmatchingActionHead
 
 
@@ -65,6 +65,12 @@ class MLLMInContextConfig(PretrainedConfig):
         self.num_timestep_buckets = kwargs.get("num_timestep_buckets")
         self.noise_s = kwargs.get("noise_s")        
         self.diffusion_model_cfg = kwargs.get("diffusion_model_cfg", {})
+        self.use_tactile_encoder = kwargs.get("use_tactile_encoder", False)
+        self.tactile_encoder_ckpt = kwargs.get("tactile_encoder_ckpt")
+        self.tactile_encoder_freeze = kwargs.get("tactile_encoder_freeze", True)
+        self.tactile_encoder_pretrained = kwargs.get("tactile_encoder_pretrained", False)
+        self.tactile_encoder_backbone = kwargs.get("tactile_encoder_backbone", "resnet18")
+        self.tactile_latent_dim = kwargs.get("tactile_latent_dim", 512)
 
 class MLLMInContext(PreTrainedModel):
     def __init__(
@@ -200,6 +206,22 @@ class MLLMInContext(PreTrainedModel):
             # self.learnable_action_token = nn.Parameter(torch.randn(1, self.config.chunk_size, self.mllm_hidden_size))
             self.learnable_action_token = nn.Parameter(torch.zeros(1, self.config.chunk_size, self.mllm_hidden_size))
 
+        if self.config.use_tactile_encoder:
+            self.tactile_encoder = TactileEncoder(
+                latent_dim=self.config.tactile_latent_dim,
+                backbone=self.config.tactile_encoder_backbone,
+                pretrained=self.config.tactile_encoder_pretrained,
+                freeze=self.config.tactile_encoder_freeze,
+                ckpt_path=self.config.tactile_encoder_ckpt,
+            )
+            self.tactile_proj = nn.Sequential(
+                nn.Linear(self.config.tactile_latent_dim, self.mllm_hidden_size),
+                nn.SiLU(),
+            )
+        else:
+            self.tactile_encoder = None
+            self.tactile_proj = None
+
     def get_tokenizer(self):
         return self.tokenizer
 
@@ -208,6 +230,37 @@ class MLLMInContext(PreTrainedModel):
 
     def get_resize_fn(self):
         return self.resize_fn
+
+    def encode_tactile_tokens(self, tactile_images):
+        if tactile_images is None:
+            return None
+        if self.tactile_encoder is None:
+            raise ValueError("Received tactile_images but config.use_tactile_encoder is false.")
+
+        if isinstance(tactile_images, (list, tuple)):
+            if len(tactile_images) == 0:
+                return None
+            if len(tactile_images) == 1 and torch.is_tensor(tactile_images[0]) and tactile_images[0].ndim == 5:
+                tactile_images = tactile_images[0]
+            else:
+                tactile_images = torch.stack([
+                    item if torch.is_tensor(item) else torch.stack(list(item), dim=0)
+                    for item in tactile_images
+                ], dim=0)
+
+        if tactile_images.ndim == 4:
+            tactile_images = tactile_images.unsqueeze(0)
+
+        device = next(self.parameters()).device
+        tactile_dtype = next(self.tactile_encoder.parameters()).dtype
+        tactile_images = tactile_images.to(device=device, dtype=tactile_dtype)
+        if self.config.tactile_encoder_freeze:
+            self.tactile_encoder.eval()
+            with torch.no_grad():
+                latents = self.tactile_encoder(tactile_images)
+        else:
+            latents = self.tactile_encoder(tactile_images)
+        return self.tactile_proj(latents.to(self.tactile_proj[0].weight.dtype))
 
     @staticmethod
     @torch.no_grad()
@@ -432,7 +485,7 @@ class MLLMInContext(PreTrainedModel):
 
 
     def encode_condition_action(
-        self, input_ids, mllm_output, **kwargs
+        self, input_ids, mllm_output, tactile_tokens=None, **kwargs
     ):
         prompt_embeds = mllm_output.hidden_states
         
@@ -442,6 +495,14 @@ class MLLMInContext(PreTrainedModel):
         eoi_pos = torch.where(input_ids == self.eoi_token_id)[1]
 
         batch_size, seq_len = input_ids.shape
+        if tactile_tokens is not None and tactile_tokens.shape[0] != batch_size:
+            if batch_size % tactile_tokens.shape[0] != 0:
+                raise ValueError(
+                    f"Cannot align tactile token batch {tactile_tokens.shape[0]} with input batch {batch_size}."
+                )
+            tactile_tokens = tactile_tokens.repeat_interleave(
+                batch_size // tactile_tokens.shape[0], dim=0
+            )
         indices = torch.arange(seq_len, device=input_ids.device)[None, :].expand(
             batch_size, -1
         )
@@ -451,6 +512,11 @@ class MLLMInContext(PreTrainedModel):
         prompt_embeds_all_layer = []
         for layer in prompt_embeds:
             prompt_embeds_per_layer = layer[mask].view(batch_size, -1, layer.size(-1))
+            if tactile_tokens is not None:
+                prompt_embeds_per_layer = torch.cat(
+                    [tactile_tokens.to(prompt_embeds_per_layer.dtype), prompt_embeds_per_layer],
+                    dim=1,
+                )
             prompt_embeds_all_layer.append(prompt_embeds_per_layer)
         
         # prompt_embeds_all_layer = []
@@ -463,7 +529,7 @@ class MLLMInContext(PreTrainedModel):
 
 
     def encode_condition(
-        self, input_ids, attention_mask, mllm_output, action_cond_features, **kwargs
+        self, input_ids, attention_mask, mllm_output, action_cond_features, tactile_tokens=None, **kwargs
     ):
         prompt_embeds = mllm_output.hidden_states
         embeddings = mllm_output.hidden_states[0]
@@ -474,6 +540,8 @@ class MLLMInContext(PreTrainedModel):
             attention_mask = attention_mask.repeat_interleave(repeats, dim=0)
             embeddings = embeddings.repeat_interleave(repeats, dim=0)
             prompt_embeds =[p.repeat_interleave(repeats, dim=0) for p in prompt_embeds]
+            if tactile_tokens is not None:
+                tactile_tokens = tactile_tokens.repeat_interleave(repeats, dim=0)
 
         if self.tokenizer.num_metaqueries > 0:
             # Get positions for all sequences in batch at once
@@ -504,6 +572,14 @@ class MLLMInContext(PreTrainedModel):
             embeddings = embeddings[embeddings_mask].view(
                 batch_size, -1, embeddings.size(-1)
             )
+            if tactile_tokens is not None and tactile_tokens.shape[0] != batch_size:
+                if batch_size % tactile_tokens.shape[0] != 0:
+                    raise ValueError(
+                        f"Cannot align tactile token batch {tactile_tokens.shape[0]} with input batch {batch_size}."
+                    )
+                tactile_tokens = tactile_tokens.repeat_interleave(
+                    batch_size // tactile_tokens.shape[0], dim=0
+                )
             
             prompt_embeds_all_layer = []
             for layer in prompt_embeds:
@@ -512,7 +588,11 @@ class MLLMInContext(PreTrainedModel):
                 )
                 prompt_embeds_all_layer.append(prompt_embeds_per_layer)
 
-            prefix_tensors =[embeddings, action_cond_features] if action_cond_features is not None else [embeddings]
+            prefix_tensors = [embeddings]
+            if tactile_tokens is not None:
+                prefix_tensors.append(tactile_tokens.to(embeddings.dtype))
+            if action_cond_features is not None:
+                prefix_tensors.append(action_cond_features)
             prompt_embeds_all_layer = [
                 self.connector(torch.cat(prefix_tensors + [prompt_embeds_layer], dim=1))
                 for prompt_embeds_layer in prompt_embeds_all_layer
@@ -523,9 +603,13 @@ class MLLMInContext(PreTrainedModel):
             mid_mask =[
                 torch.ones(batch_size, action_cond_features.shape[1], dtype=attention_mask.dtype, device=attention_mask.device)
             ] if action_cond_features is not None else[]
+            tactile_mask = [
+                torch.ones(batch_size, tactile_tokens.shape[1], dtype=attention_mask.dtype, device=attention_mask.device)
+            ] if tactile_tokens is not None else []
 
             attention_mask = torch.cat([
                 attention_mask[embeddings_mask].view(batch_size, -1), 
+                *tactile_mask,
                 *mid_mask,
                 attention_mask[prompt_embeds_mask].view(batch_size, -1)
             ], dim=1)

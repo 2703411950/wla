@@ -98,6 +98,12 @@ class ModelArguments:
     
     instruction_folder_path: str = ""
     action_condition_type: str = "learnable_action_token"
+    use_tactile_encoder: bool = False
+    tactile_encoder_ckpt: str | None = None
+    tactile_encoder_freeze: bool = True
+    tactile_encoder_pretrained: bool = False
+    tactile_encoder_backbone: str = "resnet18"
+    tactile_latent_dim: int = 512
 
 
 @dataclass
@@ -114,6 +120,9 @@ class DataArguments:
     dataset_root_dir: str = "Yysrc/mantis_libero_lerobot"
     norm_stats_path: str = "configs/norm_stats.json"
     camera_keys_path: str = "configs/robocoin_camera_keys.json"
+    primary_image_key: str = ""
+    auxiliary_image_keys: list[str] | None = None
+    tactile_image_keys: list[str] | None = None
     unnorm_key: str = "libero_spatial"
     language_dataset_dir = "datasets/LLaVA-OneVision-1.5-Instruct-Data"
 

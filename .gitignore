@@ -195,3 +195,7 @@ output_libero_all_no_action_cond_image_action/
 output_libero_all_raw_action_image_action/
 output_libero_all_raw_action_wo_history_image_action/
 output_robotwin_all_wo_pretrain_image_action_eef_64_metaqueries_old/
+
+output_insert_hdmi*
+
+checkpoints_insert_hdmi*

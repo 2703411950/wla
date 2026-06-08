@@ -24,7 +24,7 @@
 
 
 
-name: mantis_lerobot
+name: wla
 channels:
   - conda-forge
   - defaults
@@ -32,11 +32,13 @@ dependencies:
   - python=3.11
   - pip
   - pip:
-      - torch==2.8.0 --index-url https://download.pytorch.org/whl/cu128
-      - torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cu128
-      - torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cu128
-      - torchcodec==0.7
-      - transformers==4.57.0
+      - --index-url https://pypi.tuna.tsinghua.edu.cn/simple
+      - --extra-index-url https://download.pytorch.org/whl/cu128
+      - torch==2.8.0+cu128
+      - torchvision==0.23.0+cu128
+      - torchaudio==2.8.0+cu128
+      - torchcodec==0.7.0+cu128
+      - transformers==4.57.1
       - accelerate==1.10.1
       - diffusers==0.34.0
       - datasets==3.2.0
@@ -47,5 +49,9 @@ dependencies:
       - scikit-image==0.25.2
       - matplotlib==3.10.7
       - draccus==0.10.0
+      - h5py==3.16.0
+      - jsonlines==4.0.0
+      - pyserial==3.5
+      - deepdiff==9.1.0
       - qwen-vl-utils
       - deepspeed==0.17.6

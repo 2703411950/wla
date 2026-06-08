@@ -116,3 +116,10 @@ torchrun --nproc-per-node=8 train.py \
 #     --base_dir ./ \
 #     --logging_dir log \
 #     > log/piper_stack_the_cups_image_action.log 2>&1
+
+torchrun --nproc-per-node=1 train.py \
+    --run_name mantis_insert_hdmi_tactile_lerobot_image_action \
+    --config_file insert_hdmi_tactile_lerobot_image_action.yaml \
+    --base_dir ./ \
+    --logging_dir log \
+    > log/insert_hdmi_tactile_lerobot_image_action.log 2>&1
