@@ -1,0 +1,88 @@
+_gradient_checkpointing: True
+vae_id: "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/.cache/models/Sana_600M_512px_diffusers"
+noise_scheduler_id: "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/.cache/models/Sana_600M_512px_diffusers"
+scheduler_id: "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/.cache/models/Sana_600M_512px_diffusers"
+mllm_id: "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/.cache/models/RynnBrain-2B"
+diffusion_model_id: "/inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/.cache/models/Sana_600M_512px_diffusers"
+deepspeed: configs/zero1.json
+norm_stats_path: configs/norm_stats.json
+
+modules_to_freeze:
+  - "vae"
+  - "model.policy_head"
+  # - "model.mllm_backbone.model.visual"
+  # - "model.transformer"
+  # - "model.connector"
+  # - "model.mllm_backbone.model.language_model"
+  # - "model.mllm_backbone.model.visual"
+  # - "model.mllm_backbone.model.language_model.embed_tokens"
+
+modules_to_unfreeze:
+  - "model.mllm_backbone.model.language_model.embed_tokens"
+  - "model.transformer"
+  - "model.connector"
+  - "model.mllm_backbone.model.language_model"
+  - "model.mllm_backbone.model.visual"
+
+connector_num_hidden_layers: 1
+vae_downsample_f: 32
+in_channels: 64
+num_metaqueries: 32
+target_image_size: 512
+primary_image_size: 256
+auxiliary_image_size: 256
+auxiliary_drop_thresh: 0.0
+
+learning_rate: 0.00005
+lr_scheduler_kwargs:
+  min_lr: 0.00001
+lr_scheduler_type: "cosine_with_min_lr"
+
+per_device_train_batch_size: 32
+warmup_steps: 1000
+# num_train_epochs: 80
+max_steps: 225000
+eval_steps: 500
+save_steps: 5000
+
+max_action_dim: 32
+max_state_dim: 32
+chunk_size: 32
+sample_num: 0
+use_history_obs: true
+history_obs_step: 8
+
+# action model
+num_inference_timesteps: 4
+num_target_vision_tokens: 32
+add_pos_embed: True
+max_seq_len: 1024
+noise_beta_alpha: 1.5
+noise_beta_beta: 1.0
+num_timestep_buckets: 1000
+noise_s: 0.999
+repeated_diffusion_steps: 2
+
+diffusion_model_cfg:
+  num_layers: 28
+  cross_attention_dim: 2048
+  input_embedding_dim: 1024
+  attention_head_dim: 32
+  num_attention_heads: 32
+  output_dim: 1024
+  interleave_self_attention: true
+  norm_type: ada_norm
+  dropout: 0.0
+  final_dropout: false
+  positional_embeddings: null
+
+train_datasets: egodex
+eval_dataset: egodex
+dataset_root_dir: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/datasets/EgoDex/part1
+instruction_folder_path: /inspire/hdd/project/robot-dna/sujiadi-p-sujiadi/cyy/RoboTwin/policy/Mantis_flow_depth/configs/robotwin_seen_tasks.json
+training_mode: image
+unnorm_key: null
+output_dir: output_egodex_image
+save_dir: checkpoints_egodex_image
+save_part_checkpoints: True
+resume_from_checkpoint: null

@@ -1,0 +1,359 @@
+Looking in indexes: https://pypi.tuna.tsinghua.edu.cn/simple, https://download.pytorch.org/whl/cu128
+Collecting accelerate==1.10.1 (from -r env_backup_spec/pip_rest.txt (line 1))
+  Downloading accelerate-1.10.1-py3-none-any.whl (374 kB)
+Collecting aiohappyeyeballs==2.6.2 (from -r env_backup_spec/pip_rest.txt (line 2))
+  Downloading aiohappyeyeballs-2.6.2-py3-none-any.whl (15 kB)
+Collecting aiohttp==3.14.1 (from -r env_backup_spec/pip_rest.txt (line 3))
+  Downloading aiohttp-3.14.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (1.8 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.8/1.8 MB 72.6 MB/s  0:00:00
+
+Collecting aiosignal==1.4.0 (from -r env_backup_spec/pip_rest.txt (line 4))
+  Downloading aiosignal-1.4.0-py3-none-any.whl (7.5 kB)
+Collecting annotated-types==0.7.0 (from -r env_backup_spec/pip_rest.txt (line 5))
+  Downloading annotated_types-0.7.0-py3-none-any.whl (13 kB)
+Collecting antlr4-python3-runtime==4.9.3 (from -r env_backup_spec/pip_rest.txt (line 6))
+  Downloading antlr4-python3-runtime-4.9.3.tar.gz (117 kB)
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Collecting asciitree==0.3.3 (from -r env_backup_spec/pip_rest.txt (line 7))
+  Downloading asciitree-0.3.3.tar.gz (4.0 kB)
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Collecting attrs==26.1.0 (from -r env_backup_spec/pip_rest.txt (line 8))
+  Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
+Collecting av==17.1.0 (from -r env_backup_spec/pip_rest.txt (line 9))
+  Downloading av-17.1.0-cp311-abi3-manylinux_2_28_x86_64.whl (35.4 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 35.4/35.4 MB 63.6 MB/s  0:00:00
+
+Collecting beautifulsoup4==4.15.0 (from -r env_backup_spec/pip_rest.txt (line 10))
+  Downloading beautifulsoup4-4.15.0-py3-none-any.whl (109 kB)
+Collecting blinker==1.9.0 (from -r env_backup_spec/pip_rest.txt (line 11))
+  Downloading blinker-1.9.0-py3-none-any.whl (8.5 kB)
+Collecting cachebox==5.2.3 (from -r env_backup_spec/pip_rest.txt (line 12))
+  Downloading cachebox-5.2.3-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (395 kB)
+Collecting certifi==2026.5.20 (from -r env_backup_spec/pip_rest.txt (line 13))
+  Downloading certifi-2026.5.20-py3-none-any.whl (134 kB)
+Collecting cffi==2.0.0 (from -r env_backup_spec/pip_rest.txt (line 14))
+  Downloading cffi-2.0.0-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (215 kB)
+Collecting charset-normalizer==3.4.7 (from -r env_backup_spec/pip_rest.txt (line 15))
+  Downloading charset_normalizer-3.4.7-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (214 kB)
+Collecting click==8.4.1 (from -r env_backup_spec/pip_rest.txt (line 16))
+  Downloading click-8.4.1-py3-none-any.whl (116 kB)
+Collecting cloudpickle==3.1.2 (from -r env_backup_spec/pip_rest.txt (line 17))
+  Downloading cloudpickle-3.1.2-py3-none-any.whl (22 kB)
+Collecting cmake==4.3.2 (from -r env_backup_spec/pip_rest.txt (line 18))
+  Downloading cmake-4.3.2-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (29.5 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 29.5/29.5 MB 66.7 MB/s  0:00:00
+
+Collecting contourpy==1.3.3 (from -r env_backup_spec/pip_rest.txt (line 19))
+  Downloading contourpy-1.3.3-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (355 kB)
+Collecting cycler==0.12.1 (from -r env_backup_spec/pip_rest.txt (line 20))
+  Downloading cycler-0.12.1-py3-none-any.whl (8.3 kB)
+Collecting datasets==3.2.0 (from -r env_backup_spec/pip_rest.txt (line 21))
+  Downloading datasets-3.2.0-py3-none-any.whl (480 kB)
+Collecting deepdiff==9.1.0 (from -r env_backup_spec/pip_rest.txt (line 22))
+  Downloading deepdiff-9.1.0-py3-none-any.whl (184 kB)
+Collecting deepspeed==0.17.6 (from -r env_backup_spec/pip_rest.txt (line 23))
+  Downloading deepspeed-0.17.6.tar.gz (1.6 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.6/1.6 MB 93.6 MB/s  0:00:00
+
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Collecting diffusers==0.34.0 (from -r env_backup_spec/pip_rest.txt (line 24))
+  Downloading diffusers-0.34.0-py3-none-any.whl (3.8 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.8/3.8 MB 80.7 MB/s  0:00:00
+
+Collecting dill==0.3.8 (from -r env_backup_spec/pip_rest.txt (line 25))
+  Downloading dill-0.3.8-py3-none-any.whl (116 kB)
+Collecting donfig==0.8.1.post1 (from -r env_backup_spec/pip_rest.txt (line 26))
+  Downloading donfig-0.8.1.post1-py3-none-any.whl (21 kB)
+Collecting draccus==0.10.0 (from -r env_backup_spec/pip_rest.txt (line 27))
+  Downloading draccus-0.10.0-py3-none-any.whl (71 kB)
+Collecting einops==0.8.2 (from -r env_backup_spec/pip_rest.txt (line 28))
+  Downloading einops-0.8.2-py3-none-any.whl (65 kB)
+Collecting evdev==1.9.3 (from -r env_backup_spec/pip_rest.txt (line 29))
+  Downloading evdev-1.9.3.tar.gz (32 kB)
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Collecting Farama-Notifications==0.0.6 (from -r env_backup_spec/pip_rest.txt (line 30))
+  Downloading farama_notifications-0.0.6-py3-none-any.whl (2.9 kB)
+Collecting fasteners==0.20 (from -r env_backup_spec/pip_rest.txt (line 31))
+  Downloading fasteners-0.20-py3-none-any.whl (18 kB)
+Requirement already satisfied: filelock==3.29.1 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from -r env_backup_spec/pip_rest.txt (line 32)) (3.29.1)
+Collecting Flask==3.1.3 (from -r env_backup_spec/pip_rest.txt (line 33))
+  Downloading flask-3.1.3-py3-none-any.whl (103 kB)
+Collecting fonttools==4.63.0 (from -r env_backup_spec/pip_rest.txt (line 34))
+  Downloading fonttools-4.63.0-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (5.1 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5.1/5.1 MB 87.4 MB/s  0:00:00
+
+Collecting frozenlist==1.8.0 (from -r env_backup_spec/pip_rest.txt (line 35))
+  Downloading frozenlist-1.8.0-cp311-cp311-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (231 kB)
+Collecting fsspec==2024.9.0 (from -r env_backup_spec/pip_rest.txt (line 36))
+  Downloading fsspec-2024.9.0-py3-none-any.whl.metadata (11 kB)
+Collecting gdown==6.1.0 (from -r env_backup_spec/pip_rest.txt (line 37))
+  Downloading gdown-6.1.0-py3-none-any.whl (19 kB)
+Collecting gitdb==4.0.12 (from -r env_backup_spec/pip_rest.txt (line 38))
+  Downloading gitdb-4.0.12-py3-none-any.whl (62 kB)
+Collecting GitPython==3.1.50 (from -r env_backup_spec/pip_rest.txt (line 39))
+  Downloading gitpython-3.1.50-py3-none-any.whl (212 kB)
+Collecting google-crc32c==1.8.0 (from -r env_backup_spec/pip_rest.txt (line 40))
+  Downloading google_crc32c-1.8.0-cp311-cp311-manylinux1_x86_64.manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_5_x86_64.whl (33 kB)
+Collecting gymnasium==0.29.1 (from -r env_backup_spec/pip_rest.txt (line 41))
+  Downloading gymnasium-0.29.1-py3-none-any.whl (953 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 953.9/953.9 kB 98.2 MB/s  0:00:00
+
+Collecting h5py==3.16.0 (from -r env_backup_spec/pip_rest.txt (line 42))
+  Downloading h5py-3.16.0-cp311-cp311-manylinux_2_28_x86_64.whl (5.0 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 5.0/5.0 MB 84.2 MB/s  0:00:00
+
+Collecting hf-xet==1.5.0 (from -r env_backup_spec/pip_rest.txt (line 43))
+  Downloading hf_xet-1.5.0-cp37-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (4.5 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.5/4.5 MB 59.3 MB/s  0:00:00
+
+Collecting hf_transfer==0.1.9 (from -r env_backup_spec/pip_rest.txt (line 44))
+  Downloading hf_transfer-0.1.9-cp38-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (3.6 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.6/3.6 MB 90.3 MB/s  0:00:00
+
+Collecting hjson==3.1.0 (from -r env_backup_spec/pip_rest.txt (line 45))
+  Downloading hjson-3.1.0-py3-none-any.whl (54 kB)
+Collecting huggingface_hub==0.36.2 (from -r env_backup_spec/pip_rest.txt (line 46))
+  Downloading huggingface_hub-0.36.2-py3-none-any.whl (566 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 566.4/566.4 kB 60.5 MB/s  0:00:00
+
+Collecting idna==3.18 (from -r env_backup_spec/pip_rest.txt (line 47))
+  Downloading idna-3.18-py3-none-any.whl (65 kB)
+Collecting ImageIO==2.37.3 (from -r env_backup_spec/pip_rest.txt (line 48))
+  Downloading imageio-2.37.3-py3-none-any.whl (317 kB)
+Collecting imageio-ffmpeg==0.6.0 (from -r env_backup_spec/pip_rest.txt (line 49))
+  Downloading imageio_ffmpeg-0.6.0-py3-none-manylinux2014_x86_64.whl (29.5 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 29.5/29.5 MB 60.4 MB/s  0:00:00
+
+Collecting importlib_metadata==9.0.0 (from -r env_backup_spec/pip_rest.txt (line 50))
+  Downloading importlib_metadata-9.0.0-py3-none-any.whl (27 kB)
+Collecting inquirerpy==0.3.4 (from -r env_backup_spec/pip_rest.txt (line 51))
+  Downloading InquirerPy-0.3.4-py3-none-any.whl (67 kB)
+Collecting itsdangerous==2.2.0 (from -r env_backup_spec/pip_rest.txt (line 52))
+  Downloading itsdangerous-2.2.0-py3-none-any.whl (16 kB)
+Requirement already satisfied: Jinja2==3.1.6 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from -r env_backup_spec/pip_rest.txt (line 53)) (3.1.6)
+Collecting jsonlines==4.0.0 (from -r env_backup_spec/pip_rest.txt (line 54))
+  Downloading jsonlines-4.0.0-py3-none-any.whl (8.7 kB)
+Collecting kiwisolver==1.5.0 (from -r env_backup_spec/pip_rest.txt (line 55))
+  Downloading kiwisolver-1.5.0-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (1.4 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.4/1.4 MB 102.2 MB/s  0:00:00
+
+Collecting lazy-loader==0.5 (from -r env_backup_spec/pip_rest.txt (line 56))
+  Downloading lazy_loader-0.5-py3-none-any.whl (8.0 kB)
+Collecting llvmlite==0.47.0 (from -r env_backup_spec/pip_rest.txt (line 57))
+  Downloading llvmlite-0.47.0-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (56.3 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 56.3/56.3 MB 37.0 MB/s  0:00:01
+
+Requirement already satisfied: MarkupSafe==3.0.3 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from -r env_backup_spec/pip_rest.txt (line 58)) (3.0.3)
+Collecting matplotlib==3.10.7 (from -r env_backup_spec/pip_rest.txt (line 59))
+  Downloading matplotlib-3.10.7-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (8.7 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 8.7/8.7 MB 54.6 MB/s  0:00:00
+
+Collecting mergedeep==1.3.4 (from -r env_backup_spec/pip_rest.txt (line 60))
+  Downloading mergedeep-1.3.4-py3-none-any.whl (6.4 kB)
+Requirement already satisfied: mpmath==1.3.0 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from -r env_backup_spec/pip_rest.txt (line 61)) (1.3.0)
+Collecting msgpack==1.1.2 (from -r env_backup_spec/pip_rest.txt (line 62))
+  Downloading msgpack-1.1.2-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (426 kB)
+Collecting multidict==6.7.1 (from -r env_backup_spec/pip_rest.txt (line 63))
+  Downloading multidict-6.7.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (246 kB)
+Collecting multiprocess==0.70.16 (from -r env_backup_spec/pip_rest.txt (line 64))
+  Downloading multiprocess-0.70.16-py311-none-any.whl (143 kB)
+Collecting mypy_extensions==1.1.0 (from -r env_backup_spec/pip_rest.txt (line 65))
+  Downloading mypy_extensions-1.1.0-py3-none-any.whl (5.0 kB)
+Requirement already satisfied: networkx==3.6.1 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from -r env_backup_spec/pip_rest.txt (line 66)) (3.6.1)
+Collecting ninja==1.13.0 (from -r env_backup_spec/pip_rest.txt (line 67))
+  Downloading ninja-1.13.0-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (180 kB)
+Collecting numba==0.65.1 (from -r env_backup_spec/pip_rest.txt (line 68))
+  Downloading numba-0.65.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (3.7 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.7/3.7 MB 139.7 MB/s  0:00:00
+
+Collecting numcodecs==0.12.1 (from -r env_backup_spec/pip_rest.txt (line 69))
+  Downloading numcodecs-0.12.1-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (7.9 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 7.9/7.9 MB 54.8 MB/s  0:00:00
+
+Collecting numpy==1.26.4 (from -r env_backup_spec/pip_rest.txt (line 70))
+  Downloading numpy-1.26.4-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (61 kB)
+Collecting nvitop==1.7.0 (from -r env_backup_spec/pip_rest.txt (line 71))
+  Downloading nvitop-1.7.0-py3-none-any.whl (205 kB)
+Collecting omegaconf==2.3.0 (from -r env_backup_spec/pip_rest.txt (line 72))
+  Downloading omegaconf-2.3.0-py3-none-any.whl (79 kB)
+Collecting opencv-python-headless==4.10.0.84 (from -r env_backup_spec/pip_rest.txt (line 73))
+  Downloading opencv_python_headless-4.10.0.84-cp37-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (49.9 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 49.9/49.9 MB 39.9 MB/s  0:00:01
+
+Collecting orderly-set==5.5.0 (from -r env_backup_spec/pip_rest.txt (line 74))
+  Downloading orderly_set-5.5.0-py3-none-any.whl (13 kB)
+Requirement already satisfied: packaging==26.0 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from -r env_backup_spec/pip_rest.txt (line 75)) (26.0)
+Collecting pandas==3.0.3 (from -r env_backup_spec/pip_rest.txt (line 76))
+  Downloading pandas-3.0.3-cp311-cp311-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl (11.3 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 11.3/11.3 MB 50.6 MB/s  0:00:00
+
+Collecting pfzy==0.3.4 (from -r env_backup_spec/pip_rest.txt (line 77))
+  Downloading pfzy-0.3.4-py3-none-any.whl (8.5 kB)
+Requirement already satisfied: pillow==12.2.0 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from -r env_backup_spec/pip_rest.txt (line 78)) (12.2.0)
+Collecting platformdirs==4.10.0 (from -r env_backup_spec/pip_rest.txt (line 79))
+  Downloading platformdirs-4.10.0-py3-none-any.whl (22 kB)
+Collecting prompt_toolkit==3.0.52 (from -r env_backup_spec/pip_rest.txt (line 80))
+  Downloading prompt_toolkit-3.0.52-py3-none-any.whl (391 kB)
+Collecting propcache==0.5.2 (from -r env_backup_spec/pip_rest.txt (line 81))
+  Downloading propcache-0.5.2-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (58 kB)
+Collecting protobuf==6.33.6 (from -r env_backup_spec/pip_rest.txt (line 82))
+  Downloading protobuf-6.33.6-cp39-abi3-manylinux2014_x86_64.whl (323 kB)
+Collecting psutil==7.2.2 (from -r env_backup_spec/pip_rest.txt (line 83))
+  Downloading psutil-7.2.2-cp36-abi3-manylinux2010_x86_64.manylinux_2_12_x86_64.manylinux_2_28_x86_64.whl (155 kB)
+Collecting py-cpuinfo==9.0.0 (from -r env_backup_spec/pip_rest.txt (line 84))
+  Downloading py_cpuinfo-9.0.0-py3-none-any.whl (22 kB)
+Collecting pyarrow==24.0.0 (from -r env_backup_spec/pip_rest.txt (line 85))
+  Downloading pyarrow-24.0.0-cp311-cp311-manylinux_2_28_x86_64.whl (48.8 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 48.8/48.8 MB 40.3 MB/s  0:00:01
+
+Collecting pycparser==3.0 (from -r env_backup_spec/pip_rest.txt (line 86))
+  Downloading pycparser-3.0-py3-none-any.whl (48 kB)
+Collecting pydantic==2.13.4 (from -r env_backup_spec/pip_rest.txt (line 87))
+  Downloading pydantic-2.13.4-py3-none-any.whl (472 kB)
+Collecting pydantic_core==2.46.4 (from -r env_backup_spec/pip_rest.txt (line 88))
+  Downloading pydantic_core-2.46.4-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (2.1 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.1/2.1 MB 134.1 MB/s  0:00:00
+
+Collecting pymunk==6.11.1 (from -r env_backup_spec/pip_rest.txt (line 89))
+  Downloading pymunk-6.11.1-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (1.1 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.1/1.1 MB 101.0 MB/s  0:00:00
+
+Collecting pynput==1.8.2 (from -r env_backup_spec/pip_rest.txt (line 90))
+  Downloading pynput-1.8.2-py2.py3-none-any.whl (92 kB)
+Collecting pyparsing==3.3.2 (from -r env_backup_spec/pip_rest.txt (line 91))
+  Downloading pyparsing-3.3.2-py3-none-any.whl (122 kB)
+Collecting pyserial==3.5 (from -r env_backup_spec/pip_rest.txt (line 92))
+  Downloading pyserial-3.5-py2.py3-none-any.whl (90 kB)
+Collecting PySocks==1.7.1 (from -r env_backup_spec/pip_rest.txt (line 93))
+  Downloading PySocks-1.7.1-py3-none-any.whl (16 kB)
+Collecting python-dateutil==2.9.0.post0 (from -r env_backup_spec/pip_rest.txt (line 94))
+  Downloading python_dateutil-2.9.0.post0-py2.py3-none-any.whl (229 kB)
+Collecting python-xlib==0.33 (from -r env_backup_spec/pip_rest.txt (line 95))
+  Downloading python_xlib-0.33-py2.py3-none-any.whl (182 kB)
+Collecting PyYAML==6.0.3 (from -r env_backup_spec/pip_rest.txt (line 96))
+  Downloading pyyaml-6.0.3-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (806 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 806.6/806.6 kB 91.9 MB/s  0:00:00
+
+Collecting pyyaml-include==1.4.1 (from -r env_backup_spec/pip_rest.txt (line 97))
+  Downloading pyyaml_include-1.4.1-py3-none-any.whl (19 kB)
+Collecting pyzmq==27.1.0 (from -r env_backup_spec/pip_rest.txt (line 98))
+  Downloading pyzmq-27.1.0-cp311-cp311-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl (857 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 857.0/857.0 kB 102.0 MB/s  0:00:00
+
+Collecting qwen-vl-utils==0.0.14 (from -r env_backup_spec/pip_rest.txt (line 99))
+  Downloading qwen_vl_utils-0.0.14-py3-none-any.whl (8.1 kB)
+Collecting regex==2026.5.9 (from -r env_backup_spec/pip_rest.txt (line 100))
+  Downloading regex-2026.5.9-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (799 kB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 799.8/799.8 kB 89.4 MB/s  0:00:00
+
+Collecting requests==2.34.2 (from -r env_backup_spec/pip_rest.txt (line 101))
+  Downloading requests-2.34.2-py3-none-any.whl (73 kB)
+Collecting rerun-sdk==0.22.1 (from -r env_backup_spec/pip_rest.txt (line 102))
+  Downloading rerun_sdk-0.22.1-cp38-abi3-manylinux_2_31_x86_64.whl (51.4 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 51.4/51.4 MB 38.9 MB/s  0:00:01
+
+Collecting safetensors==0.7.0 (from -r env_backup_spec/pip_rest.txt (line 103))
+  Downloading safetensors-0.7.0-cp38-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (507 kB)
+Collecting scikit-image==0.25.2 (from -r env_backup_spec/pip_rest.txt (line 104))
+  Downloading scikit_image-0.25.2-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (14.8 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 14.8/14.8 MB 50.2 MB/s  0:00:00
+
+Collecting scipy==1.17.1 (from -r env_backup_spec/pip_rest.txt (line 105))
+  Downloading scipy-1.17.1-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (35.3 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 35.3/35.3 MB 41.0 MB/s  0:00:00
+
+Collecting sentry-sdk==2.61.1 (from -r env_backup_spec/pip_rest.txt (line 106))
+  Downloading sentry_sdk-2.61.1-py3-none-any.whl (483 kB)
+Collecting six==1.17.0 (from -r env_backup_spec/pip_rest.txt (line 107))
+  Downloading six-1.17.0-py2.py3-none-any.whl (11 kB)
+Collecting smmap==5.0.3 (from -r env_backup_spec/pip_rest.txt (line 108))
+  Downloading smmap-5.0.3-py3-none-any.whl (24 kB)
+Collecting soupsieve==2.8.4 (from -r env_backup_spec/pip_rest.txt (line 109))
+  Downloading soupsieve-2.8.4-py3-none-any.whl (37 kB)
+Requirement already satisfied: sympy==1.14.0 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from -r env_backup_spec/pip_rest.txt (line 110)) (1.14.0)
+Collecting tabulate==0.9.0 (from -r env_backup_spec/pip_rest.txt (line 111))
+  Downloading tabulate-0.9.0-py3-none-any.whl (35 kB)
+Collecting termcolor==3.3.0 (from -r env_backup_spec/pip_rest.txt (line 112))
+  Downloading termcolor-3.3.0-py3-none-any.whl (7.7 kB)
+Collecting tifffile==2026.3.3 (from -r env_backup_spec/pip_rest.txt (line 113))
+  Downloading tifffile-2026.3.3-py3-none-any.whl (243 kB)
+Collecting timm==1.0.20 (from -r env_backup_spec/pip_rest.txt (line 114))
+  Downloading timm-1.0.20-py3-none-any.whl (2.5 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.5/2.5 MB 133.3 MB/s  0:00:00
+
+Collecting tokenizers==0.22.2 (from -r env_backup_spec/pip_rest.txt (line 115))
+  Downloading tokenizers-0.22.2-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (3.3 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.3/3.3 MB 121.1 MB/s  0:00:00
+
+Collecting toml==0.10.2 (from -r env_backup_spec/pip_rest.txt (line 116))
+  Downloading toml-0.10.2-py2.py3-none-any.whl (16 kB)
+Collecting tqdm==4.68.1 (from -r env_backup_spec/pip_rest.txt (line 117))
+  Downloading tqdm-4.68.1-py3-none-any.whl (78 kB)
+Collecting transformers==4.57.1 (from -r env_backup_spec/pip_rest.txt (line 118))
+  Downloading transformers-4.57.1-py3-none-any.whl (12.0 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 12.0/12.0 MB 65.6 MB/s  0:00:00
+
+Collecting typing-inspect==0.9.0 (from -r env_backup_spec/pip_rest.txt (line 119))
+  Downloading typing_inspect-0.9.0-py3-none-any.whl (8.8 kB)
+Collecting typing-inspection==0.4.2 (from -r env_backup_spec/pip_rest.txt (line 120))
+  Downloading typing_inspection-0.4.2-py3-none-any.whl (14 kB)
+Requirement already satisfied: typing_extensions==4.15.0 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from -r env_backup_spec/pip_rest.txt (line 121)) (4.15.0)
+Collecting urllib3==2.7.0 (from -r env_backup_spec/pip_rest.txt (line 122))
+  Downloading urllib3-2.7.0-py3-none-any.whl (131 kB)
+Collecting wandb==0.22.0 (from -r env_backup_spec/pip_rest.txt (line 123))
+  Downloading wandb-0.22.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (19.6 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 19.6/19.6 MB 56.8 MB/s  0:00:00
+
+Collecting wcwidth==0.8.1 (from -r env_backup_spec/pip_rest.txt (line 124))
+  Downloading wcwidth-0.8.1-py3-none-any.whl (323 kB)
+Collecting Werkzeug==3.1.8 (from -r env_backup_spec/pip_rest.txt (line 125))
+  Downloading werkzeug-3.1.8-py3-none-any.whl (226 kB)
+Collecting xxhash==3.7.0 (from -r env_backup_spec/pip_rest.txt (line 126))
+  Downloading xxhash-3.7.0-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (193 kB)
+Collecting yarl==1.24.2 (from -r env_backup_spec/pip_rest.txt (line 127))
+  Downloading yarl-1.24.2-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (106 kB)
+Collecting zarr==2.18.2 (from -r env_backup_spec/pip_rest.txt (line 128))
+  Downloading zarr-2.18.2-py3-none-any.whl (210 kB)
+Collecting zipp==4.1.0 (from -r env_backup_spec/pip_rest.txt (line 129))
+  Downloading zipp-4.1.0-py3-none-any.whl (10 kB)
+Collecting nvidia-ml-py==13.595.45 (from -r env_backup_spec/pip_rest.txt (line 130))
+  Downloading nvidia_ml_py-13.595.45-py3-none-any.whl (51 kB)
+Requirement already satisfied: torch>=2.0.0 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from accelerate==1.10.1->-r env_backup_spec/pip_rest.txt (line 1)) (2.8.0+cu128)
+Requirement already satisfied: torchvision in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from timm==1.0.20->-r env_backup_spec/pip_rest.txt (line 114)) (0.23.0+cu128)
+Requirement already satisfied: nvidia-cuda-nvrtc-cu12==12.8.93 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from torch>=2.0.0->accelerate==1.10.1->-r env_backup_spec/pip_rest.txt (line 1)) (12.8.93)
+Requirement already satisfied: nvidia-cuda-runtime-cu12==12.8.90 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from torch>=2.0.0->accelerate==1.10.1->-r env_backup_spec/pip_rest.txt (line 1)) (12.8.90)
+Requirement already satisfied: nvidia-cuda-cupti-cu12==12.8.90 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from torch>=2.0.0->accelerate==1.10.1->-r env_backup_spec/pip_rest.txt (line 1)) (12.8.90)
+Requirement already satisfied: nvidia-cudnn-cu12==9.10.2.21 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from torch>=2.0.0->accelerate==1.10.1->-r env_backup_spec/pip_rest.txt (line 1)) (9.10.2.21)
+Requirement already satisfied: nvidia-cublas-cu12==12.8.4.1 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from torch>=2.0.0->accelerate==1.10.1->-r env_backup_spec/pip_rest.txt (line 1)) (12.8.4.1)
+Requirement already satisfied: nvidia-cufft-cu12==11.3.3.83 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from torch>=2.0.0->accelerate==1.10.1->-r env_backup_spec/pip_rest.txt (line 1)) (11.3.3.83)
+Requirement already satisfied: nvidia-curand-cu12==10.3.9.90 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from torch>=2.0.0->accelerate==1.10.1->-r env_backup_spec/pip_rest.txt (line 1)) (10.3.9.90)
+Requirement already satisfied: nvidia-cusolver-cu12==11.7.3.90 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from torch>=2.0.0->accelerate==1.10.1->-r env_backup_spec/pip_rest.txt (line 1)) (11.7.3.90)
+Requirement already satisfied: nvidia-cusparse-cu12==12.5.8.93 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from torch>=2.0.0->accelerate==1.10.1->-r env_backup_spec/pip_rest.txt (line 1)) (12.5.8.93)
+Requirement already satisfied: nvidia-cusparselt-cu12==0.7.1 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from torch>=2.0.0->accelerate==1.10.1->-r env_backup_spec/pip_rest.txt (line 1)) (0.7.1)
+Requirement already satisfied: nvidia-nccl-cu12==2.27.3 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from torch>=2.0.0->accelerate==1.10.1->-r env_backup_spec/pip_rest.txt (line 1)) (2.27.3)
+Requirement already satisfied: nvidia-nvtx-cu12==12.8.90 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from torch>=2.0.0->accelerate==1.10.1->-r env_backup_spec/pip_rest.txt (line 1)) (12.8.90)
+Requirement already satisfied: nvidia-nvjitlink-cu12==12.8.93 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from torch>=2.0.0->accelerate==1.10.1->-r env_backup_spec/pip_rest.txt (line 1)) (12.8.93)
+Requirement already satisfied: nvidia-cufile-cu12==1.13.1.3 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from torch>=2.0.0->accelerate==1.10.1->-r env_backup_spec/pip_rest.txt (line 1)) (1.13.1.3)
+Requirement already satisfied: triton==3.4.0 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from torch>=2.0.0->accelerate==1.10.1->-r env_backup_spec/pip_rest.txt (line 1)) (3.4.0)
+Requirement already satisfied: setuptools>=40.8.0 in /mnt/netdata/Team/Personal/cyy/envs/wla/lib/python3.11/site-packages (from triton==3.4.0->torch>=2.0.0->accelerate==1.10.1->-r env_backup_spec/pip_rest.txt (line 1)) (82.0.1)
+Downloading numpy-1.26.4-cp311-cp311-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (18.3 MB)
