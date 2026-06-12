@@ -73,6 +73,19 @@ MASTER_PORT=${MLP_WORKER_0_PORT:-29500}
 #     --logging_dir log \
 #     > log/insert_hdmi_tactile_encoder_image_action_3w_node${NODE_RANK}.log 2>&1
 
+# torchrun \
+#     --nnodes=${NNODES} \
+#     --nproc-per-node=${GPUS_PER_NODE} \
+#     --node-rank=${NODE_RANK} \
+#     --master-addr=${MASTER_ADDR} \
+#     --master-port=${MASTER_PORT} \
+#     train.py \
+#     --run_name insert_hdmi_tactile_encoder_earlyfusion_image_action_3w \
+#     --config_file insert_hdmi_tactile_encoder_lerobot_image_action_earlyfusion.yaml \
+#     --base_dir ./ \
+#     --logging_dir log \
+#     > log/insert_hdmi_tactile_encoder_earlyfusion_image_action_3w_node${NODE_RANK}.log 2>&1
+
 torchrun \
     --nnodes=${NNODES} \
     --nproc-per-node=${GPUS_PER_NODE} \
@@ -80,8 +93,8 @@ torchrun \
     --master-addr=${MASTER_ADDR} \
     --master-port=${MASTER_PORT} \
     train.py \
-    --run_name insert_hdmi_tactile_encoder_earlyfusion_image_action_3w \
-    --config_file insert_hdmi_tactile_encoder_lerobot_image_action_earlyfusion.yaml \
+    --run_name insert_hdmi_tactile_encoder_predict_tactile_image_action_3w \
+    --config_file insert_hdmi_tactile_encoder_lerobot_image_action_predict_tactile.yaml \
     --base_dir ./ \
     --logging_dir log \
-    > log/insert_hdmi_tactile_encoder_earlyfusion_image_action_3w_node${NODE_RANK}.log 2>&1
+    > log/insert_hdmi_tactile_encoder_predict_tactile_image_action_3w_node${NODE_RANK}.log 2>&1

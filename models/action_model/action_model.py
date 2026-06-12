@@ -141,6 +141,24 @@ class LayerwiseFlowmatchingActionHead(nn.Module):
             self.position_embedding = nn.Embedding(config.max_seq_len, self.input_embedding_dim)
             nn.init.normal_(self.position_embedding.weight, mean=0.0, std=0.02)
 
+        # ===== Joint future-tactile-trajectory prediction (scheme 1) =====
+        # When enabled, the expert flow-matches a tactile-latent trajectory jointly with
+        # the action trajectory, sharing the same DiT blocks / cross-attention condition.
+        self.predict_tactile = getattr(config, "predict_tactile", False)
+        self.tactile_pred_dim = getattr(config, "tactile_pred_dim", 64)
+        self.tactile_loss_weight = getattr(config, "tactile_loss_weight", 0.3)
+        if self.predict_tactile:
+            self.tactile_action_encoder = ActionEncoder(
+                action_dim=self.tactile_pred_dim,
+                hidden_size=self.input_embedding_dim,
+            )
+            self.tactile_decoder = MLP(
+                input_dim=self.input_embedding_dim,
+                output_dim=self.tactile_pred_dim,
+            )
+            # Offset tactile position ids so action/tactile tokens don't collide.
+            self.tactile_pos_offset = config.chunk_size
+
         self.beta_dist = Beta(torch.tensor(config.noise_beta_alpha).to(torch.float32), torch.tensor(config.noise_beta_beta).to(torch.float32))
         # self.beta_dist = Beta(config.noise_beta_alpha, config.noise_beta_beta)
         self.num_timestep_buckets = config.num_timestep_buckets
@@ -207,10 +225,15 @@ class LayerwiseFlowmatchingActionHead(nn.Module):
         pred_velocity = pred[:, -actions_length:]
         return pred_velocity
 
-    def forward(self, vl_embs_list: list, actions: torch.Tensor, action_mask: torch.Tensor, state: torch.Tensor = None):
+    def forward(self, vl_embs_list: list, actions: torch.Tensor, action_mask: torch.Tensor, state: torch.Tensor = None, target_tactile: torch.Tensor = None):
         """
         vl_embs: list of torch.Tensor, each shape (B, seq_length, feature_dim)
         actions: shape (B, future_action_window_size, D_action)
+        target_tactile: optional (B, future_action_window_size, tactile_pred_dim).
+            When given (and joint tactile prediction is enabled), the expert additionally
+            flow-matches the tactile trajectory and this method returns
+            (action_loss, tactile_loss). Otherwise it returns the scalar action loss
+            exactly like before.
         """
         device = actions.device
         B, L, D = vl_embs_list[0].shape
@@ -229,31 +252,56 @@ class LayerwiseFlowmatchingActionHead(nn.Module):
         # Embed state
         state_features = self.state_encoder(state) if state is not None else None
 
+        # Tactile trajectory flow matching shares the same sampled time t.
+        use_tactile = self.predict_tactile and target_tactile is not None
+        if use_tactile:
+            noise_tac = torch.randn_like(target_tactile)
+            noisy_tactile = (1 - t) * noise_tac + t * target_tactile
+            velocity_tac = target_tactile - noise_tac
+            tactile_features = self.tactile_action_encoder(noisy_tactile, t_discretized)
+
         # Maybe add position embedding.
         if self.config.add_pos_embed:
             pos_ids = torch.arange(action_features.shape[1], dtype=torch.long, device=device)
             pos_embs = self.position_embedding(pos_ids).unsqueeze(0)
             action_features = action_features + pos_embs
+            if use_tactile:
+                pos_ids_tac = torch.arange(tactile_features.shape[1], dtype=torch.long, device=device) + self.tactile_pos_offset
+                tactile_features = tactile_features + self.position_embedding(pos_ids_tac).unsqueeze(0)
 
-        saction_embs = torch.cat((state_features, action_features), dim=1) \
-            if state_features is not None else torch.cat((action_features), dim=1)
-        
+        seq_parts = []
+        if state_features is not None:
+            seq_parts.append(state_features)
+        seq_parts.append(action_features)
+        if use_tactile:
+            seq_parts.append(tactile_features)
+        saction_embs = torch.cat(seq_parts, dim=1)
+
         # Encode timesteps
         temb = self.model.timestep_encoder(t_discretized)
 
         # Layerwise cross-attention with vl_embs
         hidden_states = self._apply_layerwise_cross_attention(saction_embs, vl_embs_list, temb)
+        hidden_states = self.model.norm_out(hidden_states)
 
-        # Output processing
-        pred_velocity = self._process_output(hidden_states, temb, actions.shape[1])
+        state_len = 1 if state_features is not None else 0
+        action_len = actions.shape[1]
+        action_hidden = hidden_states[:, state_len : state_len + action_len]
+        pred_velocity = self.action_decoder(action_hidden)
 
-        # Slice out only the action portion of pred and target.        
+        # Slice out only the action portion of pred and target.
         # loss = (((pred_velocity - velocity) ** 2) * action_mask).mean()
-        
-        loss = F.mse_loss(pred_velocity, velocity, reduction='none')
-        loss = (loss * action_mask).sum() / action_mask.sum()
+        action_loss = F.mse_loss(pred_velocity, velocity, reduction='none')
+        action_loss = (action_loss * action_mask).sum() / action_mask.sum()
 
-        return loss
+        if use_tactile:
+            tac_len = target_tactile.shape[1]
+            tactile_hidden = hidden_states[:, state_len + action_len : state_len + action_len + tac_len]
+            pred_velocity_tac = self.tactile_decoder(tactile_hidden)
+            tactile_loss = F.mse_loss(pred_velocity_tac, velocity_tac)
+            return action_loss, tactile_loss
+
+        return action_loss
 
     @torch.no_grad()
     def predict_action(self, vl_embs_list: list, state: torch.Tensor = None) -> torch.Tensor:
@@ -307,6 +355,75 @@ class LayerwiseFlowmatchingActionHead(nn.Module):
             # Euler integration
             actions = actions + dt * pred_velocity
         return actions
+
+    @torch.no_grad()
+    def predict_action_and_tactile(self, vl_embs_list: list, state: torch.Tensor = None):
+        """Jointly denoise the action and future-tactile trajectories.
+
+        Returns (actions, tactiles):
+            actions:  (B, action_horizon, action_dim)
+            tactiles: (B, action_horizon, tactile_pred_dim)
+        """
+        if not self.predict_tactile:
+            raise RuntimeError(
+                "predict_action_and_tactile called but predict_tactile is disabled."
+            )
+
+        batch_size = vl_embs_list[0].shape[0]
+        device = vl_embs_list[0].device
+        dtype = vl_embs_list[0].dtype
+        T = self.action_horizon
+
+        actions = torch.randn(
+            size=(batch_size, T, self.action_dim), dtype=dtype, device=device
+        )
+        tactiles = torch.randn(
+            size=(batch_size, T, self.tactile_pred_dim), dtype=dtype, device=device
+        )
+
+        num_steps = self.num_inference_timesteps
+        dt = 1.0 / num_steps
+
+        state_features = self.state_encoder(state) if state is not None else None
+        state_len = 1 if state_features is not None else 0
+
+        for step in range(num_steps):
+            t_cont = step / float(num_steps)
+            t_discretized_int = int(t_cont * self.num_timestep_buckets)
+            timesteps_tensor = torch.full(
+                size=(batch_size,), fill_value=t_discretized_int, device=device, dtype=torch.long
+            )
+
+            action_features = self.action_encoder(actions, timesteps_tensor)
+            tactile_features = self.tactile_action_encoder(tactiles, timesteps_tensor)
+
+            if self.config.add_pos_embed:
+                pos_ids = torch.arange(T, dtype=torch.long, device=device)
+                action_features = action_features + self.position_embedding(pos_ids).unsqueeze(0)
+                pos_ids_tac = pos_ids + self.tactile_pos_offset
+                tactile_features = tactile_features + self.position_embedding(pos_ids_tac).unsqueeze(0)
+
+            seq_parts = []
+            if state_features is not None:
+                seq_parts.append(state_features)
+            seq_parts.append(action_features)
+            seq_parts.append(tactile_features)
+            sa_embs = torch.cat(seq_parts, dim=1)
+
+            temb = self.model.timestep_encoder(timesteps_tensor)
+            hidden_states = self._apply_layerwise_cross_attention(sa_embs, vl_embs_list, temb)
+            hidden_states = self.model.norm_out(hidden_states)
+
+            action_hidden = hidden_states[:, state_len : state_len + T]
+            tactile_hidden = hidden_states[:, state_len + T : state_len + 2 * T]
+
+            pred_velocity = self.action_decoder(action_hidden)
+            pred_velocity_tac = self.tactile_decoder(tactile_hidden)
+
+            actions = actions + dt * pred_velocity
+            tactiles = tactiles + dt * pred_velocity_tac
+
+        return actions, tactiles
 
     @property
     def device(self):

@@ -109,6 +109,12 @@ class ModelArguments:
     tactile_latent_dim: int = 512
     tactile_fusion_mode: str = "late"
     num_tactile_tokens: int = 2
+    # ===== Joint action + tactile-trajectory prediction (scheme 1) =====
+    # When True, the action expert additionally flow-matches a future tactile-latent
+    # trajectory aligned with the action chunk. Defaults keep the original behavior.
+    predict_tactile: bool = False
+    tactile_pred_dim: int = 64
+    tactile_loss_weight: float = 0.3
 
 
 @dataclass

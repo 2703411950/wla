@@ -79,6 +79,11 @@ class MLLMInContextConfig(PretrainedConfig):
         # Number of tactile placeholder tokens inserted in early-fusion mode. Must match the
         # number of tactile images per sample (e.g. len(tactile_image_keys)).
         self.num_tactile_tokens = kwargs.get("num_tactile_tokens", 2)
+        # Joint action + future-tactile-trajectory prediction (scheme 1). When False,
+        # behavior is identical to the original model.
+        self.predict_tactile = kwargs.get("predict_tactile", False)
+        self.tactile_pred_dim = kwargs.get("tactile_pred_dim", 64)
+        self.tactile_loss_weight = kwargs.get("tactile_loss_weight", 0.3)
 
 class MLLMInContext(PreTrainedModel):
     def __init__(
@@ -260,9 +265,20 @@ class MLLMInContext(PreTrainedModel):
                 nn.Linear(self.config.tactile_latent_dim, self.mllm_hidden_size),
                 nn.SiLU(),
             )
+            # Separate, learnable projection used only when jointly predicting a future
+            # tactile trajectory: it maps the (concatenated multi-sensor) tactile latents
+            # into the low-dim flow-matching target space, independent of tactile_proj.
+            if getattr(self.config, "predict_tactile", False):
+                self.tactile_target_proj = nn.Linear(
+                    self.config.tactile_latent_dim * self.config.num_tactile_tokens,
+                    self.config.tactile_pred_dim,
+                )
+            else:
+                self.tactile_target_proj = None
         else:
             self.tactile_encoder = None
             self.tactile_proj = None
+            self.tactile_target_proj = None
 
     def get_tokenizer(self):
         return self.tokenizer
@@ -303,6 +319,45 @@ class MLLMInContext(PreTrainedModel):
         else:
             latents = self.tactile_encoder(tactile_images)
         return self.tactile_proj(latents.to(self.tactile_proj[0].weight.dtype))
+
+    def encode_target_tactile_trajectory(self, target_tactile_images):
+        """Encode a future tactile trajectory into the flow-matching target space.
+
+        Args:
+            target_tactile_images: tensor [B, T, num_tac, C, H, W] (future tactile frames
+                aligned with the action chunk).
+        Returns:
+            [B, T, tactile_pred_dim] target for the action-expert tactile flow matching,
+            or None if joint tactile prediction is disabled / no input is given.
+        """
+        if target_tactile_images is None or self.tactile_target_proj is None:
+            return None
+        if self.tactile_encoder is None:
+            raise ValueError("Received target tactile images but use_tactile_encoder is false.")
+
+        if not torch.is_tensor(target_tactile_images):
+            target_tactile_images = torch.stack(list(target_tactile_images), dim=0)
+
+        batch_size, horizon, num_tac, channels, height, width = target_tactile_images.shape
+
+        device = next(self.parameters()).device
+        enc_dtype = next(self.tactile_encoder.parameters()).dtype
+        target_tactile_images = target_tactile_images.to(device=device, dtype=enc_dtype)
+
+        flat = target_tactile_images.reshape(
+            batch_size * horizon, num_tac, channels, height, width
+        )
+        if self.config.tactile_encoder_freeze:
+            self.tactile_encoder.eval()
+            with torch.no_grad():
+                latents = self.tactile_encoder(flat)
+        else:
+            latents = self.tactile_encoder(flat)
+
+        latents = latents.reshape(
+            batch_size, horizon, num_tac * self.config.tactile_latent_dim
+        )
+        return self.tactile_target_proj(latents.to(self.tactile_target_proj.weight.dtype))
 
     def _tactile_placeholder_mask(self, input_ids):
         """Boolean mask [B, S] marking the <tac_i> placeholder positions in input_ids."""

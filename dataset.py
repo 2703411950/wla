@@ -111,9 +111,24 @@ class LeRobotTrainDataset(torch.utils.data.Dataset):
         ]
 
         if self.model_args.use_tactile_encoder and self.tactile_image_key:
-            result["tactile_images"] = torch.stack([
-                self.tactile_image_transform(item[key]) for key in self.tactile_image_key
-            ], dim=0)
+            if getattr(self.model_args, "predict_tactile", False):
+                # With predict_tactile, item[key] is a tactile trajectory [T, C, H, W];
+                # use t=0 as the late-fusion condition and t=0..T-1 as the target.
+                result["tactile_images"] = torch.stack([
+                    self.tactile_image_transform(item[key][0]) for key in self.tactile_image_key
+                ], dim=0)
+                target_tactile = torch.stack([
+                    torch.stack([
+                        self.tactile_image_transform(item[key][t])
+                        for key in self.tactile_image_key
+                    ], dim=0)
+                    for t in range(self.model_args.chunk_size)
+                ], dim=0)  # [T, num_tac, C, H, W]
+                result["target_tactile_images"] = target_tactile
+            else:
+                result["tactile_images"] = torch.stack([
+                    self.tactile_image_transform(item[key]) for key in self.tactile_image_key
+                ], dim=0)
         
         if self.language_dataset is not None:
             random_idx = random.randint(0, len(self.language_dataset) - 1)
@@ -200,9 +215,21 @@ class LeRobotEvalDataset(torch.utils.data.Dataset):
             for (img, transform) in input_imgs
         ]
         if self.model_args.use_tactile_encoder and self.tactile_image_key:
-            result["tactile_images"] = torch.stack([
-                self.tactile_image_transform(item[key]) for key in self.tactile_image_key
-            ], dim=0)
+            if getattr(self.model_args, "predict_tactile", False):
+                result["tactile_images"] = torch.stack([
+                    self.tactile_image_transform(item[key][0]) for key in self.tactile_image_key
+                ], dim=0)
+                result["target_tactile_images"] = torch.stack([
+                    torch.stack([
+                        self.tactile_image_transform(item[key][t])
+                        for key in self.tactile_image_key
+                    ], dim=0)
+                    for t in range(self.model_args.chunk_size)
+                ], dim=0)  # [T, num_tac, C, H, W]
+            else:
+                result["tactile_images"] = torch.stack([
+                    self.tactile_image_transform(item[key]) for key in self.tactile_image_key
+                ], dim=0)
         return result
 
 
@@ -424,6 +451,14 @@ def _collate_fn(batch, tokenize_func, tokenizer, model_args):
             if not all(item is not None for item in tactile_images):
                 raise ValueError("Some samples are missing tactile_images while use_tactile_encoder is enabled.")
             return_dict["tactile_images"] = torch.stack(tactile_images, dim=0)
+
+        if getattr(model_args, "predict_tactile", False):
+            target_tactile = [example.get("target_tactile_images") for example in batch]
+            if any(item is not None for item in target_tactile):
+                if not all(item is not None for item in target_tactile):
+                    raise ValueError("Some samples are missing target_tactile_images while predict_tactile is enabled.")
+                # [B, T, num_tac, C, H, W]
+                return_dict["target_tactile_images"] = torch.stack(target_tactile, dim=0)
     
     if "image" in model_args.training_mode:
         return_dict["target_images"] = torch.stack([item for example in batch for item in example["target_images"]])
@@ -892,6 +927,14 @@ def load_custom_lerobot_dataset(data_args, model_args, training_args):
         primary_image_key: list(common_ts),
         "action": [t / ds_meta.fps for t in range(model_args.chunk_size)],
     }
+
+    # When jointly predicting a future tactile trajectory, fetch the tactile frames
+    # aligned with the action chunk (t = 0 .. chunk_size-1). The current frame (t=0)
+    # is reused as the late-fusion condition.
+    if model_args.use_tactile_encoder and getattr(model_args, "predict_tactile", False):
+        tactile_ts = [t / ds_meta.fps for t in range(model_args.chunk_size)]
+        for key in tactile_image_key:
+            delta_timestamps[key] = list(tactile_ts)
 
     dataset_cls = LeRobotDataset if len(repo_ids) == 1 else MultiLeRobotDataset
     if len(repo_roots) == 1:

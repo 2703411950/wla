@@ -144,6 +144,7 @@ class Mantis(PreTrainedModel):
         image_loss = None
         action_loss = None
         language_loss = None
+        tactile_loss = None
 
         if "image" in self.training_mode:
             
@@ -252,12 +253,25 @@ class Mantis(PreTrainedModel):
             action_prompt_embeds_repeated = [h.repeat(repeated_diffusion_steps, 1, 1) for h in action_prompt_embeds]
             state_repeated = states.repeat(repeated_diffusion_steps, 1, 1)
 
-            action_loss = self.model.policy_head(
+            target_tactile_repeated = None
+            if getattr(self.config, "predict_tactile", False):
+                target_tactile = self.model.encode_target_tactile_trajectory(
+                    kwargs.get("target_tactile_images", None)
+                )
+                if target_tactile is not None:
+                    target_tactile_repeated = target_tactile.repeat(repeated_diffusion_steps, 1, 1)
+
+            policy_head_out = self.model.policy_head(
                 action_prompt_embeds_repeated, 
                 actions_repeated,
                 action_mask_repeated,
-                state_repeated
+                state_repeated,
+                target_tactile=target_tactile_repeated,
             )
+            if isinstance(policy_head_out, tuple):
+                action_loss, tactile_loss = policy_head_out
+            else:
+                action_loss = policy_head_out
 
         if "language" in self.training_mode:
             language_data_inputs = kwargs.get("language_data")
@@ -275,6 +289,16 @@ class Mantis(PreTrainedModel):
             loss_config = {
                 "image_loss": (image_loss, 1),
             }
+        elif "action" in self.training_mode:
+            loss_config = {
+                "action_loss": (action_loss, 1.0),
+            }
+
+        if tactile_loss is not None:
+            loss_config["tactile_loss"] = (
+                tactile_loss,
+                getattr(self.config, "tactile_loss_weight", 0.3),
+            )
 
         total_loss = None
         loss_dict = {}
@@ -595,7 +619,19 @@ class Mantis(PreTrainedModel):
             mllm_output=mllm_output, 
             tactile_tokens=tactile_tokens,
         )
-        
+
+        return_tactile = kwargs.get("return_tactile", False)
+        if getattr(self.config, "predict_tactile", False):
+            with torch.autocast("cuda", dtype=torch.float32):
+                pred_actions, pred_tactiles = self.model.policy_head.predict_action_and_tactile(
+                    action_prompt_embeds, states
+                )
+            pred_actions_np = pred_actions.detach().cpu().to(torch.float32).numpy()[0]
+            if return_tactile:
+                pred_tactiles_np = pred_tactiles.detach().cpu().to(torch.float32).numpy()[0]
+                return pred_actions_np, pred_tactiles_np
+            return pred_actions_np
+
         with torch.autocast("cuda", dtype=torch.float32):
             pred_actions = self.model.policy_head.predict_action(action_prompt_embeds, states)
         
