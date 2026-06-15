@@ -19,6 +19,7 @@ from transformers import (
 
 from models.transformer_encoder import Qwen2Encoder
 from models.tactile_encoder import TactileEncoder
+from models.tactile_marker_encoder import TactileMarkerEncoder
 from .action_model.action_model import LayerwiseFlowmatchingActionHead
 
 
@@ -84,6 +85,10 @@ class MLLMInContextConfig(PretrainedConfig):
         self.predict_tactile = kwargs.get("predict_tactile", False)
         self.tactile_pred_dim = kwargs.get("tactile_pred_dim", 64)
         self.tactile_loss_weight = kwargs.get("tactile_loss_weight", 0.3)
+        # "image" (default): ResNet tactile image encoder; "marker": marker displacement encoder.
+        self.tactile_input_type = kwargs.get("tactile_input_type", "image")
+        self.tactile_num_markers = kwargs.get("tactile_num_markers", 1200)
+        self.tactile_marker_image_size = kwargs.get("tactile_marker_image_size", (240, 320))
 
 class MLLMInContext(PreTrainedModel):
     def __init__(
@@ -253,14 +258,23 @@ class MLLMInContext(PreTrainedModel):
             # self.learnable_action_token = nn.Parameter(torch.randn(1, self.config.chunk_size, self.mllm_hidden_size))
             self.learnable_action_token = nn.Parameter(torch.zeros(1, self.config.chunk_size, self.mllm_hidden_size))
 
+        self.tactile_input_type = getattr(self.config, "tactile_input_type", "image")
         if self.config.use_tactile_encoder:
-            self.tactile_encoder = TactileEncoder(
-                latent_dim=self.config.tactile_latent_dim,
-                backbone=self.config.tactile_encoder_backbone,
-                pretrained=self.config.tactile_encoder_pretrained,
-                freeze=self.config.tactile_encoder_freeze,
-                ckpt_path=self.config.tactile_encoder_ckpt,
-            )
+            if self.tactile_input_type == "marker":
+                self.tactile_encoder = TactileMarkerEncoder(
+                    latent_dim=self.config.tactile_latent_dim,
+                    num_markers=getattr(self.config, "tactile_num_markers", 1200),
+                    image_size=tuple(getattr(self.config, "tactile_marker_image_size", (240, 320))),
+                    freeze=self.config.tactile_encoder_freeze,
+                )
+            else:
+                self.tactile_encoder = TactileEncoder(
+                    latent_dim=self.config.tactile_latent_dim,
+                    backbone=self.config.tactile_encoder_backbone,
+                    pretrained=self.config.tactile_encoder_pretrained,
+                    freeze=self.config.tactile_encoder_freeze,
+                    ckpt_path=self.config.tactile_encoder_ckpt,
+                )
             self.tactile_proj = nn.Sequential(
                 nn.Linear(self.config.tactile_latent_dim, self.mllm_hidden_size),
                 nn.SiLU(),
@@ -289,74 +303,77 @@ class MLLMInContext(PreTrainedModel):
     def get_resize_fn(self):
         return self.resize_fn
 
-    def encode_tactile_tokens(self, tactile_images):
-        if tactile_images is None:
-            return None
-        if self.tactile_encoder is None:
-            raise ValueError("Received tactile_images but config.use_tactile_encoder is false.")
-
-        if isinstance(tactile_images, (list, tuple)):
-            if len(tactile_images) == 0:
-                return None
-            if len(tactile_images) == 1 and torch.is_tensor(tactile_images[0]) and tactile_images[0].ndim == 5:
-                tactile_images = tactile_images[0]
-            else:
-                tactile_images = torch.stack([
-                    item if torch.is_tensor(item) else torch.stack(list(item), dim=0)
-                    for item in tactile_images
-                ], dim=0)
-
-        if tactile_images.ndim == 4:
-            tactile_images = tactile_images.unsqueeze(0)
-
+    def _run_tactile_encoder(self, tactile_input: torch.Tensor) -> torch.Tensor:
         device = next(self.parameters()).device
-        tactile_dtype = next(self.tactile_encoder.parameters()).dtype
-        tactile_images = tactile_images.to(device=device, dtype=tactile_dtype)
+        enc_dtype = next(self.tactile_encoder.parameters()).dtype
+        tactile_input = tactile_input.to(device=device, dtype=enc_dtype)
         if self.config.tactile_encoder_freeze:
             self.tactile_encoder.eval()
             with torch.no_grad():
-                latents = self.tactile_encoder(tactile_images)
-        else:
-            latents = self.tactile_encoder(tactile_images)
+                return self.tactile_encoder(tactile_input)
+        return self.tactile_encoder(tactile_input)
+
+    def encode_tactile_tokens(self, tactile_images=None, tactile_markers=None):
+        tactile_input = tactile_markers if self.tactile_input_type == "marker" else tactile_images
+        if tactile_input is None:
+            return None
+        if self.tactile_encoder is None:
+            raise ValueError("Received tactile input but config.use_tactile_encoder is false.")
+
+        if isinstance(tactile_input, (list, tuple)):
+            if len(tactile_input) == 0:
+                return None
+            if len(tactile_input) == 1 and torch.is_tensor(tactile_input[0]) and tactile_input[0].ndim >= 4:
+                tactile_input = tactile_input[0]
+            else:
+                tactile_input = torch.stack([
+                    item if torch.is_tensor(item) else torch.stack(list(item), dim=0)
+                    for item in tactile_input
+                ], dim=0)
+
+        if tactile_input.ndim == 4:
+            # Single-sample inputs omit the batch dimension (common in eval with batch_size=1).
+            tactile_input = tactile_input.unsqueeze(0)
+
+        latents = self._run_tactile_encoder(tactile_input)
         return self.tactile_proj(latents.to(self.tactile_proj[0].weight.dtype))
 
-    def encode_target_tactile_trajectory(self, target_tactile_images):
+    def encode_target_tactile_trajectory(self, target_tactile_images=None, target_tactile_markers=None):
         """Encode a future tactile trajectory into the flow-matching target space.
 
         Args:
-            target_tactile_images: tensor [B, T, num_tac, C, H, W] (future tactile frames
-                aligned with the action chunk).
+            target_tactile_images: tensor [B, T, num_tac, C, H, W] (image mode).
+            target_tactile_markers: tensor [B, T, num_tac, 2, num_markers, 2] (marker mode).
         Returns:
             [B, T, tactile_pred_dim] target for the action-expert tactile flow matching,
             or None if joint tactile prediction is disabled / no input is given.
         """
-        if target_tactile_images is None or self.tactile_target_proj is None:
+        target_tactile = (
+            target_tactile_markers if self.tactile_input_type == "marker" else target_tactile_images
+        )
+        if target_tactile is None or self.tactile_target_proj is None:
             return None
         if self.tactile_encoder is None:
-            raise ValueError("Received target tactile images but use_tactile_encoder is false.")
+            raise ValueError("Received target tactile input but use_tactile_encoder is false.")
 
-        if not torch.is_tensor(target_tactile_images):
-            target_tactile_images = torch.stack(list(target_tactile_images), dim=0)
+        if not torch.is_tensor(target_tactile):
+            target_tactile = torch.stack(list(target_tactile), dim=0)
 
-        batch_size, horizon, num_tac, channels, height, width = target_tactile_images.shape
+        expected_ndim = 6 if self.tactile_input_type == "marker" else 5
+        if target_tactile.ndim == expected_ndim - 1:
+            target_tactile = target_tactile.unsqueeze(0)
 
-        device = next(self.parameters()).device
-        enc_dtype = next(self.tactile_encoder.parameters()).dtype
-        target_tactile_images = target_tactile_images.to(device=device, dtype=enc_dtype)
+        batch_size, horizon = target_tactile.shape[:2]
+        num_tac = target_tactile.shape[2]
 
-        flat = target_tactile_images.reshape(
-            batch_size * horizon, num_tac, channels, height, width
-        )
-        if self.config.tactile_encoder_freeze:
-            self.tactile_encoder.eval()
-            with torch.no_grad():
-                latents = self.tactile_encoder(flat)
+        if self.tactile_input_type == "marker":
+            flat = target_tactile.reshape(batch_size * horizon, num_tac, *target_tactile.shape[3:])
         else:
-            latents = self.tactile_encoder(flat)
+            channels, height, width = target_tactile.shape[3:]
+            flat = target_tactile.reshape(batch_size * horizon, num_tac, channels, height, width)
 
-        latents = latents.reshape(
-            batch_size, horizon, num_tac * self.config.tactile_latent_dim
-        )
+        latents = self._run_tactile_encoder(flat)
+        latents = latents.reshape(batch_size, horizon, num_tac * self.config.tactile_latent_dim)
         return self.tactile_target_proj(latents.to(self.tactile_target_proj.weight.dtype))
 
     def _tactile_placeholder_mask(self, input_ids):
@@ -366,7 +383,15 @@ class MLLMInContext(PreTrainedModel):
             mask |= input_ids == tac_id
         return mask
 
-    def run_mllm_backbone(self, input_ids, attention_mask, pixel_values, image_grid_thw, tactile_images):
+    def run_mllm_backbone(
+        self,
+        input_ids,
+        attention_mask,
+        pixel_values,
+        image_grid_thw,
+        tactile_images=None,
+        tactile_markers=None,
+    ):
         """Run the MLLM backbone, optionally fusing tactile tokens into the input sequence.
 
         Returns (mllm_output, downstream_tactile_tokens):
@@ -376,7 +401,10 @@ class MLLMInContext(PreTrainedModel):
             inside the MLLM (after the visual block), so downstream tactile is None to avoid
             injecting them twice.
         """
-        tactile_tokens = self.encode_tactile_tokens(tactile_images)
+        tactile_tokens = self.encode_tactile_tokens(
+            tactile_images=tactile_images,
+            tactile_markers=tactile_markers,
+        )
 
         if not self._early_tactile_fusion or tactile_tokens is None:
             mllm_output = self.mllm_backbone(

@@ -115,6 +115,9 @@ class ModelArguments:
     predict_tactile: bool = False
     tactile_pred_dim: int = 64
     tactile_loss_weight: float = 0.3
+    tactile_input_type: str = "image"
+    tactile_num_markers: int = 1200
+    tactile_marker_image_size: tuple[int, int] = (240, 320)
 
 
 @dataclass
@@ -134,6 +137,7 @@ class DataArguments:
     primary_image_key: str = ""
     auxiliary_image_keys: list[str] | None = None
     tactile_image_keys: list[str] | None = None
+    tactile_marker_keys: list[str] | None = None
     unnorm_key: str = "libero_spatial"
     language_dataset_dir = "datasets/LLaVA-OneVision-1.5-Instruct-Data"
 

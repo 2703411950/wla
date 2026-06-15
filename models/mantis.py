@@ -139,6 +139,7 @@ class Mantis(PreTrainedModel):
             pixel_values=pixel_values,
             image_grid_thw=kwargs.get("image_sizes", None),
             tactile_images=kwargs.get("tactile_images", None),
+            tactile_markers=kwargs.get("tactile_markers", None),
         )
 
         image_loss = None
@@ -256,7 +257,8 @@ class Mantis(PreTrainedModel):
             target_tactile_repeated = None
             if getattr(self.config, "predict_tactile", False):
                 target_tactile = self.model.encode_target_tactile_trajectory(
-                    kwargs.get("target_tactile_images", None)
+                    target_tactile_images=kwargs.get("target_tactile_images", None),
+                    target_tactile_markers=kwargs.get("target_tactile_markers", None),
                 )
                 if target_tactile is not None:
                     target_tactile_repeated = target_tactile.repeat(repeated_diffusion_steps, 1, 1)
@@ -481,6 +483,7 @@ class Mantis(PreTrainedModel):
             pixel_values=pixel_values,
             image_grid_thw=image_sizes,
             tactile_images=kwargs.get("tactile_images", None),
+            tactile_markers=kwargs.get("tactile_markers", None),
         )
 
         if "raw_action" in self.config.action_condition_type:
@@ -612,6 +615,7 @@ class Mantis(PreTrainedModel):
             pixel_values=pixel_values,
             image_grid_thw=image_sizes,
             tactile_images=kwargs.get("tactile_images", None),
+            tactile_markers=kwargs.get("tactile_markers", None),
         )
 
         action_prompt_embeds = self.model.encode_condition_action(

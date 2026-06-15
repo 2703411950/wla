@@ -1,9 +1,9 @@
 _gradient_checkpointing: True
-vae_id: "/mnt/netdata/Team/Personal/cyy/ckpts/Yysrc/Sana_600M_512px_diffusers_64channels"
-noise_scheduler_id: "/mnt/netdata/Team/Personal/cyy/ckpts/Yysrc/Sana_600M_512px_diffusers_64channels"
-scheduler_id: "/mnt/netdata/Team/Personal/cyy/ckpts/Yysrc/Sana_600M_512px_diffusers_64channels"
-mllm_id: "/mnt/netdata/Team/Personal/cyy/ckpts/Alibaba-DAMO-Academy/RynnBrain-2B"
-diffusion_model_id: "/mnt/netdata/Team/Personal/cyy/ckpts/Yysrc/Sana_600M_512px_diffusers_64channels"
+vae_id: "/mnt/netdata/Team/Personal/chenyiyang/ckpts/Yysrc/Sana_600M_512px_diffusers_64channels"
+noise_scheduler_id: "/mnt/netdata/Team/Personal/chenyiyang/ckpts/Yysrc/Sana_600M_512px_diffusers_64channels"
+scheduler_id: "/mnt/netdata/Team/Personal/chenyiyang/ckpts/Yysrc/Sana_600M_512px_diffusers_64channels"
+mllm_id: "/mnt/netdata/Team/Personal/chenyiyang/ckpts/Alibaba-DAMO-Academy/RynnBrain-2B"
+diffusion_model_id: "/mnt/netdata/Team/Personal/chenyiyang/ckpts/Yysrc/Sana_600M_512px_diffusers_64channels"
 deepspeed: configs/zero1.json
 norm_stats_path: configs/insert_hdmi_tactile_lerobot_norm_stats.json
 
@@ -73,7 +73,7 @@ diffusion_model_cfg:
   positional_embeddings: null
 
 use_tactile_encoder: true
-tactile_encoder_ckpt: "/mnt/netdata/Team/Personal/cyy/ckpts/encoder.pth"
+tactile_encoder_ckpt: "/mnt/netdata/Team/Personal/chenyiyang/ckpts/encoder.pth"
 tactile_encoder_freeze: true
 tactile_encoder_pretrained: false
 tactile_encoder_backbone: resnet18
@@ -81,7 +81,7 @@ tactile_latent_dim: 512
 
 train_datasets: custom_lerobot
 eval_dataset: custom_lerobot
-dataset_root_dir: /mnt/netdata/Team/Personal/cyy/datasets/adk111/insert_hdmi_tactile_lerobot_hw_270_480
+dataset_root_dir: /mnt/netdata/Team/Personal/chenyiyang/datasets/adk111/insert_hdmi_tactile_lerobot_hw_270_480
 primary_image_key: observation.images.cam_high
 auxiliary_image_keys: []
 tactile_image_keys:

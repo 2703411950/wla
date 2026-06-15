@@ -18,6 +18,35 @@ from utils.transforms import _make_transform, resize_with_pad, normalize_and_pad
 from lerobot.common.datasets.lerobot_dataset import LeRobotDataset, LeRobotDatasetMetadata, MultiLeRobotDataset
 # from lerobot.datasets.lerobot_dataset import LeRobotDataset, LeRobotDatasetMetadata, MultiLeRobotDataset
 
+# datasets>=3.x passes maps_as_pydicts into ExtensionArray.to_pylist(), but Array3D's
+# implementation does not accept that kwarg (needed for UniVTAC marker columns).
+try:
+    from datasets.features.features import ArrayExtensionArray
+
+    _array_ext_to_pylist = ArrayExtensionArray.to_pylist
+
+    def _array_ext_to_pylist_compat(self, *args, **kwargs):
+        return _array_ext_to_pylist(self)
+
+    ArrayExtensionArray.to_pylist = _array_ext_to_pylist_compat
+except ImportError:
+    pass
+
+
+def _to_tactile_marker_tensor(marker_data):
+    if torch.is_tensor(marker_data):
+        return marker_data.float()
+    return torch.as_tensor(np.asarray(marker_data, dtype=np.float32))
+
+
+def _stack_tactile_markers(item, keys, time_idx=None):
+    """Stack left/right marker arrays into [num_sensors, 2, num_markers, 2]."""
+    markers = []
+    for key in keys:
+        data = item[key] if time_idx is None else item[key][time_idx]
+        markers.append(_to_tactile_marker_tensor(data))
+    return torch.stack(markers, dim=0)
+
 
 class LeRobotTrainDataset(torch.utils.data.Dataset):
     def __init__(
@@ -34,6 +63,7 @@ class LeRobotTrainDataset(torch.utils.data.Dataset):
         instruction_dict=None,
         primary_depth_key=None,
         tactile_image_key=None,
+        tactile_marker_key=None,
     ):
         self.dataset = base_dataset
         self.target_transform = target_transform
@@ -41,6 +71,8 @@ class LeRobotTrainDataset(torch.utils.data.Dataset):
         self.primary_depth_key = primary_depth_key
         self.auxiliary_image_key = auxiliary_image_key
         self.tactile_image_key = tactile_image_key or []
+        self.tactile_marker_key = tactile_marker_key or []
+        self.tactile_input_type = getattr(model_args, "tactile_input_type", "image")
         self.norm_stats = norm_stats
         self.model_args = model_args
         self.language_dataset = language_dataset
@@ -110,25 +142,39 @@ class LeRobotTrainDataset(torch.utils.data.Dataset):
             for (img, transform), mask in zip(input_imgs, null_mask)
         ]
 
-        if self.model_args.use_tactile_encoder and self.tactile_image_key:
-            if getattr(self.model_args, "predict_tactile", False):
-                # With predict_tactile, item[key] is a tactile trajectory [T, C, H, W];
-                # use t=0 as the late-fusion condition and t=0..T-1 as the target.
-                result["tactile_images"] = torch.stack([
-                    self.tactile_image_transform(item[key][0]) for key in self.tactile_image_key
-                ], dim=0)
-                target_tactile = torch.stack([
-                    torch.stack([
-                        self.tactile_image_transform(item[key][t])
-                        for key in self.tactile_image_key
+        if self.model_args.use_tactile_encoder:
+            if self.tactile_input_type == "marker" and self.tactile_marker_key:
+                if getattr(self.model_args, "predict_tactile", False):
+                    result["tactile_markers"] = _stack_tactile_markers(
+                        item, self.tactile_marker_key, time_idx=0
+                    )
+                    result["target_tactile_markers"] = torch.stack([
+                        _stack_tactile_markers(item, self.tactile_marker_key, time_idx=t)
+                        for t in range(self.model_args.chunk_size)
                     ], dim=0)
-                    for t in range(self.model_args.chunk_size)
-                ], dim=0)  # [T, num_tac, C, H, W]
-                result["target_tactile_images"] = target_tactile
-            else:
-                result["tactile_images"] = torch.stack([
-                    self.tactile_image_transform(item[key]) for key in self.tactile_image_key
-                ], dim=0)
+                else:
+                    result["tactile_markers"] = _stack_tactile_markers(
+                        item, self.tactile_marker_key
+                    )
+            elif self.tactile_image_key:
+                if getattr(self.model_args, "predict_tactile", False):
+                    # With predict_tactile, item[key] is a tactile trajectory [T, C, H, W];
+                    # use t=0 as the late-fusion condition and t=0..T-1 as the target.
+                    result["tactile_images"] = torch.stack([
+                        self.tactile_image_transform(item[key][0]) for key in self.tactile_image_key
+                    ], dim=0)
+                    target_tactile = torch.stack([
+                        torch.stack([
+                            self.tactile_image_transform(item[key][t])
+                            for key in self.tactile_image_key
+                        ], dim=0)
+                        for t in range(self.model_args.chunk_size)
+                    ], dim=0)  # [T, num_tac, C, H, W]
+                    result["target_tactile_images"] = target_tactile
+                else:
+                    result["tactile_images"] = torch.stack([
+                        self.tactile_image_transform(item[key]) for key in self.tactile_image_key
+                    ], dim=0)
         
         if self.language_dataset is not None:
             random_idx = random.randint(0, len(self.language_dataset) - 1)
@@ -149,12 +195,15 @@ class LeRobotEvalDataset(torch.utils.data.Dataset):
         instruction_dict,
         primary_depth_key=None,
         tactile_image_key=None,
+        tactile_marker_key=None,
     ):
         self.dataset = base_dataset
         self.primary_image_key = primary_image_key
         self.primary_depth_key = primary_depth_key
         self.auxiliary_image_key = auxiliary_image_key
         self.tactile_image_key = tactile_image_key or []
+        self.tactile_marker_key = tactile_marker_key or []
+        self.tactile_input_type = getattr(model_args, "tactile_input_type", "image")
         self.norm_stats = norm_stats
         self.model_args = model_args
         self.instruction_dict = instruction_dict
@@ -214,22 +263,36 @@ class LeRobotEvalDataset(torch.utils.data.Dataset):
             transform(img) if img is not None else None
             for (img, transform) in input_imgs
         ]
-        if self.model_args.use_tactile_encoder and self.tactile_image_key:
-            if getattr(self.model_args, "predict_tactile", False):
-                result["tactile_images"] = torch.stack([
-                    self.tactile_image_transform(item[key][0]) for key in self.tactile_image_key
-                ], dim=0)
-                result["target_tactile_images"] = torch.stack([
-                    torch.stack([
-                        self.tactile_image_transform(item[key][t])
-                        for key in self.tactile_image_key
+        if self.model_args.use_tactile_encoder:
+            if self.tactile_input_type == "marker" and self.tactile_marker_key:
+                if getattr(self.model_args, "predict_tactile", False):
+                    result["tactile_markers"] = _stack_tactile_markers(
+                        item, self.tactile_marker_key, time_idx=0
+                    )
+                    result["target_tactile_markers"] = torch.stack([
+                        _stack_tactile_markers(item, self.tactile_marker_key, time_idx=t)
+                        for t in range(self.model_args.chunk_size)
                     ], dim=0)
-                    for t in range(self.model_args.chunk_size)
-                ], dim=0)  # [T, num_tac, C, H, W]
-            else:
-                result["tactile_images"] = torch.stack([
-                    self.tactile_image_transform(item[key]) for key in self.tactile_image_key
-                ], dim=0)
+                else:
+                    result["tactile_markers"] = _stack_tactile_markers(
+                        item, self.tactile_marker_key
+                    )
+            elif self.tactile_image_key:
+                if getattr(self.model_args, "predict_tactile", False):
+                    result["tactile_images"] = torch.stack([
+                        self.tactile_image_transform(item[key][0]) for key in self.tactile_image_key
+                    ], dim=0)
+                    result["target_tactile_images"] = torch.stack([
+                        torch.stack([
+                            self.tactile_image_transform(item[key][t])
+                            for key in self.tactile_image_key
+                        ], dim=0)
+                        for t in range(self.model_args.chunk_size)
+                    ], dim=0)  # [T, num_tac, C, H, W]
+                else:
+                    result["tactile_images"] = torch.stack([
+                        self.tactile_image_transform(item[key]) for key in self.tactile_image_key
+                    ], dim=0)
         return result
 
 
@@ -446,19 +509,36 @@ def _collate_fn(batch, tokenize_func, tokenizer, model_args):
     return_dict = {"input_images": input_images}
 
     if model_args.use_tactile_encoder:
-        tactile_images = [example.get("tactile_images") for example in batch]
-        if any(item is not None for item in tactile_images):
-            if not all(item is not None for item in tactile_images):
-                raise ValueError("Some samples are missing tactile_images while use_tactile_encoder is enabled.")
-            return_dict["tactile_images"] = torch.stack(tactile_images, dim=0)
+        tactile_input_type = getattr(model_args, "tactile_input_type", "image")
+        if tactile_input_type == "marker":
+            tactile_markers = [example.get("tactile_markers") for example in batch]
+            if any(item is not None for item in tactile_markers):
+                if not all(item is not None for item in tactile_markers):
+                    raise ValueError("Some samples are missing tactile_markers while use_tactile_encoder is enabled.")
+                return_dict["tactile_markers"] = torch.stack(tactile_markers, dim=0)
 
-        if getattr(model_args, "predict_tactile", False):
-            target_tactile = [example.get("target_tactile_images") for example in batch]
-            if any(item is not None for item in target_tactile):
-                if not all(item is not None for item in target_tactile):
-                    raise ValueError("Some samples are missing target_tactile_images while predict_tactile is enabled.")
-                # [B, T, num_tac, C, H, W]
-                return_dict["target_tactile_images"] = torch.stack(target_tactile, dim=0)
+            if getattr(model_args, "predict_tactile", False):
+                target_tactile = [example.get("target_tactile_markers") for example in batch]
+                if any(item is not None for item in target_tactile):
+                    if not all(item is not None for item in target_tactile):
+                        raise ValueError(
+                            "Some samples are missing target_tactile_markers while predict_tactile is enabled."
+                        )
+                    return_dict["target_tactile_markers"] = torch.stack(target_tactile, dim=0)
+        else:
+            tactile_images = [example.get("tactile_images") for example in batch]
+            if any(item is not None for item in tactile_images):
+                if not all(item is not None for item in tactile_images):
+                    raise ValueError("Some samples are missing tactile_images while use_tactile_encoder is enabled.")
+                return_dict["tactile_images"] = torch.stack(tactile_images, dim=0)
+
+            if getattr(model_args, "predict_tactile", False):
+                target_tactile = [example.get("target_tactile_images") for example in batch]
+                if any(item is not None for item in target_tactile):
+                    if not all(item is not None for item in target_tactile):
+                        raise ValueError("Some samples are missing target_tactile_images while predict_tactile is enabled.")
+                    # [B, T, num_tac, C, H, W]
+                    return_dict["target_tactile_images"] = torch.stack(target_tactile, dim=0)
     
     if "image" in model_args.training_mode:
         return_dict["target_images"] = torch.stack([item for example in batch for item in example["target_images"]])
@@ -587,7 +667,7 @@ def get_train_datasets(data_args, training_args, model_args, tokenize_func, toke
         
 
     elif "custom_lerobot" in data_args.train_datasets:
-        train_dataset, norm_stats, primary_image_key, auxiliary_image_key, tactile_image_key = load_custom_lerobot_dataset(
+        train_dataset, norm_stats, primary_image_key, auxiliary_image_key, tactile_image_key, tactile_marker_key = load_custom_lerobot_dataset(
             data_args, model_args, training_args
         )
         random.seed(training_args.data_seed)
@@ -609,6 +689,7 @@ def get_train_datasets(data_args, training_args, model_args, tokenize_func, toke
             language_dataset=None,
             instruction_dict=None,
             tactile_image_key=tactile_image_key,
+            tactile_marker_key=tactile_marker_key,
         )
 
         eval_dataset = LeRobotEvalDataset(
@@ -622,6 +703,7 @@ def get_train_datasets(data_args, training_args, model_args, tokenize_func, toke
             model_args=model_args,
             instruction_dict=None,
             tactile_image_key=tactile_image_key,
+            tactile_marker_key=tactile_marker_key,
         )
 
         src_idx = 1 if model_args.use_history_obs else 0
@@ -899,7 +981,13 @@ def load_custom_lerobot_dataset(data_args, model_args, training_args):
         if data_args.auxiliary_image_keys is not None
         else list(camera_keys[1:3])
     )
-    tactile_image_key = list(data_args.tactile_image_keys or [])
+    tactile_input_type = getattr(model_args, "tactile_input_type", "image")
+    if tactile_input_type == "marker":
+        tactile_image_key = []
+        tactile_marker_key = list(data_args.tactile_marker_keys or [])
+    else:
+        tactile_image_key = list(data_args.tactile_image_keys or [])
+        tactile_marker_key = []
 
     selected_keys = [primary_image_key] + auxiliary_image_key + tactile_image_key
     missing_keys = [key for key in selected_keys if key not in camera_keys]
@@ -908,6 +996,15 @@ def load_custom_lerobot_dataset(data_args, model_args, training_args):
             f"Configured image key(s) not found in {repo_roots[0]}: {missing_keys}. "
             f"Available camera keys: {camera_keys}"
         )
+
+    if tactile_input_type == "marker" and tactile_marker_key:
+        available_features = list(ds_meta.features.keys())
+        missing_marker_keys = [key for key in tactile_marker_key if key not in available_features]
+        if missing_marker_keys:
+            raise ValueError(
+                f"Configured tactile marker key(s) not found in {repo_roots[0]}: {missing_marker_keys}. "
+                f"Available features: {available_features}"
+            )
 
     with open(data_args.norm_stats_path, "r") as f:
         all_norm_stats = json.load(f)
@@ -933,7 +1030,8 @@ def load_custom_lerobot_dataset(data_args, model_args, training_args):
     # is reused as the late-fusion condition.
     if model_args.use_tactile_encoder and getattr(model_args, "predict_tactile", False):
         tactile_ts = [t / ds_meta.fps for t in range(model_args.chunk_size)]
-        for key in tactile_image_key:
+        tactile_keys = tactile_marker_key if tactile_input_type == "marker" else tactile_image_key
+        for key in tactile_keys:
             delta_timestamps[key] = list(tactile_ts)
 
     dataset_cls = LeRobotDataset if len(repo_ids) == 1 else MultiLeRobotDataset
@@ -951,7 +1049,7 @@ def load_custom_lerobot_dataset(data_args, model_args, training_args):
             delta_timestamps=delta_timestamps,
         )
 
-    return dataset, norm_stats, primary_image_key, auxiliary_image_key, tactile_image_key
+    return dataset, norm_stats, primary_image_key, auxiliary_image_key, tactile_image_key, tactile_marker_key
 
 
 def load_libero_dataset(data_args, model_args, training_args):
