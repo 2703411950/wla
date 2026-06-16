@@ -35,7 +35,8 @@ lr_scheduler_type: "cosine_with_min_lr"
 per_device_train_batch_size: 16
 gradient_accumulation_steps: 8
 warmup_steps: 100
-num_train_epochs: 1500
+num_train_epochs: 15000
+max_steps: 10000
 eval_steps: 200
 save_steps: 500
 

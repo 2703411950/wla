@@ -107,9 +107,9 @@ torchrun \
     --master-addr=${MASTER_ADDR} \
     --master-port=${MASTER_PORT} \
     train.py \
-    --run_name insert_hdmi_tactile_marker_predict_tactile_image_action_3w \
-    --config_file insert_hdmi_tactile_marker_lerobot_image_action_predict_tactile.yaml \
+    --run_name lift_bottle_tactile_encoder_image_action_predict_tactile_1w \
+    --config_file lift_bottle_tactile_encoder_image_action_predict_tactile.yaml.yaml \
     --base_dir ./ \
     --logging_dir log \
-    > log/insert_hdmi_tactile_marker_predict_tactile_image_action_3w_node${NODE_RANK}.log 2>&1
+    > log/lift_bottle_tactile_encoder_image_action_predict_tactile_1w_node${NODE_RANK}.log 2>&1
 
