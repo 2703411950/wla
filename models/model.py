@@ -21,6 +21,7 @@ from models.transformer_encoder import Qwen2Encoder
 from models.tactile_encoder import TactileEncoder
 from models.tactile_marker_encoder import TactileMarkerEncoder
 from .action_model.action_model import LayerwiseFlowmatchingActionHead
+from .action_model.dual_expert_head import DualExpertFlowMatchingHead
 
 
 class MLLMInContextConfig(PretrainedConfig):
@@ -85,6 +86,9 @@ class MLLMInContextConfig(PretrainedConfig):
         self.predict_tactile = kwargs.get("predict_tactile", False)
         self.tactile_pred_dim = kwargs.get("tactile_pred_dim", 64)
         self.tactile_loss_weight = kwargs.get("tactile_loss_weight", 0.3)
+        # Action-expert head type: "joint" (single DiT, scheme 1) or "dual" (separate
+        # action / tactile experts of identical spec with per-layer cross-attention).
+        self.expert_type = kwargs.get("expert_type", "joint")
         # "image" (default): ResNet tactile image encoder; "marker": marker displacement encoder.
         self.tactile_input_type = kwargs.get("tactile_input_type", "image")
         self.tactile_num_markers = kwargs.get("tactile_num_markers", 1200)
@@ -231,11 +235,18 @@ class MLLMInContext(PreTrainedModel):
             norm,
         )
         
-        self.policy_head = LayerwiseFlowmatchingActionHead(
-            config=self.config,
-            num_vl_layers=self.mllm_backbone.config.text_config.num_hidden_layers,
-            vl_hidden_dim=self.mllm_hidden_size,
-        )
+        if getattr(self.config, "expert_type", "joint") == "dual":
+            self.policy_head = DualExpertFlowMatchingHead(
+                config=self.config,
+                num_vl_layers=self.mllm_backbone.config.text_config.num_hidden_layers,
+                vl_hidden_dim=self.mllm_hidden_size,
+            )
+        else:
+            self.policy_head = LayerwiseFlowmatchingActionHead(
+                config=self.config,
+                num_vl_layers=self.mllm_backbone.config.text_config.num_hidden_layers,
+                vl_hidden_dim=self.mllm_hidden_size,
+            )
 
         if config._gradient_checkpointing:
             try:

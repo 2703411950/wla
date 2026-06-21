@@ -1,0 +1,108 @@
+_gradient_checkpointing: True
+vae_id: "/mnt/netdata/Team/Personal/chenyiyang/ckpts/Yysrc/Sana_600M_512px_diffusers_64channels"
+noise_scheduler_id: "/mnt/netdata/Team/Personal/chenyiyang/ckpts/Yysrc/Sana_600M_512px_diffusers_64channels"
+scheduler_id: "/mnt/netdata/Team/Personal/chenyiyang/ckpts/Yysrc/Sana_600M_512px_diffusers_64channels"
+mllm_id: "/mnt/netdata/Team/Personal/chenyiyang/ckpts/Alibaba-DAMO-Academy/RynnBrain-2B"
+diffusion_model_id: "/mnt/netdata/Team/Personal/chenyiyang/ckpts/Yysrc/Sana_600M_512px_diffusers_64channels"
+deepspeed: configs/zero1.json
+norm_stats_path: configs/lift_bottle_lerobot_norm_stats.json
+
+modules_to_freeze:
+  - "vae"
+
+modules_to_unfreeze:
+  - "model.mllm_backbone.model.visual"
+  - "model.mllm_backbone.model.language_model"
+  - "model.mllm_backbone.model.language_model.embed_tokens"
+  - "model.transformer"
+  - "model.connector"
+  - "model.policy_head"
+  - "model.tactile_proj"
+  - "model.tactile_target_proj"
+
+connector_num_hidden_layers: 1
+vae_downsample_f: 32
+in_channels: 64
+num_metaqueries: 32
+target_image_size: 512
+primary_image_size: 256
+auxiliary_image_size: 256
+auxiliary_drop_thresh: 0.0
+
+learning_rate: 0.00005
+lr_scheduler_kwargs:
+  min_lr: 0.000005
+lr_scheduler_type: "cosine_with_min_lr"
+
+per_device_train_batch_size: 8
+gradient_accumulation_steps: 2
+warmup_steps: 100
+num_train_epochs: 15000
+max_steps: 10000
+eval_steps: 200
+save_steps: 5000
+
+max_action_dim: 8
+max_state_dim: 8
+chunk_size: 32
+use_history_obs: true
+history_obs_step: 8
+action_condition_type: no_action_condition
+sample_num: 1
+
+num_inference_timesteps: 32
+num_target_vision_tokens: 0
+add_pos_embed: True
+max_seq_len: 1024
+noise_beta_alpha: 1.5
+noise_beta_beta: 1.0
+num_timestep_buckets: 1000
+noise_s: 0.999
+repeated_diffusion_steps: 8
+
+diffusion_model_cfg:
+  num_layers: 28
+  cross_attention_dim: 2048
+  input_embedding_dim: 1024
+  attention_head_dim: 32
+  num_attention_heads: 32
+  output_dim: 1024
+  interleave_self_attention: true
+  norm_type: "norm"
+  dropout: 0.0
+  final_dropout: false
+  positional_embeddings: null
+
+# ===== Dual expert: separate action / tactile experts (identical spec, no shared params) =====
+expert_type: dual
+
+# ===== Tactile: image format, late fusion condition =====
+use_tactile_encoder: true
+tactile_input_type: image
+tactile_encoder_ckpt: "/mnt/netdata/Team/Personal/chenyiyang/ckpts/encoder.pth"
+tactile_encoder_freeze: true
+tactile_encoder_pretrained: false
+tactile_encoder_backbone: resnet18
+tactile_latent_dim: 512
+tactile_fusion_mode: late
+num_tactile_tokens: 2
+
+# ===== Joint action + future-tactile-trajectory prediction =====
+predict_tactile: true
+tactile_pred_dim: 64
+tactile_loss_weight: 0.3
+
+train_datasets: custom_lerobot
+eval_dataset: custom_lerobot
+dataset_root_dir: /mnt/netdata/Team/Personal/chenyiyang/datasets/adk111/UniVTAC_lift_bottle
+primary_image_key: observation.images.cam_high
+auxiliary_image_keys: []
+tactile_image_keys:
+  - observation.images.tac_left
+  - observation.images.tac_right
+training_mode: image_action
+unnorm_key: lift_bottle_lerobot
+output_dir: output_lift_bottle_dual_expert_image_action_predict_tactile
+save_dir: checkpoints_lift_bottle_dual_expert_image_action_predict_tactile
+save_part_checkpoints: True
+resume_from_checkpoint: null

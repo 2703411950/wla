@@ -115,6 +115,8 @@ class ModelArguments:
     predict_tactile: bool = False
     tactile_pred_dim: int = 64
     tactile_loss_weight: float = 0.3
+    # "joint" = single DiT (scheme 1); "dual" = separate action/tactile experts.
+    expert_type: str = "joint"
     tactile_input_type: str = "image"
     tactile_num_markers: int = 1200
     tactile_marker_image_size: tuple[int, int] = (240, 320)

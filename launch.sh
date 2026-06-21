@@ -107,9 +107,9 @@ torchrun \
     --master-addr=${MASTER_ADDR} \
     --master-port=${MASTER_PORT} \
     train.py \
-    --run_name lift_bottle_tactile_encoder_image_action_predict_tactile_1w \
-    --config_file lift_bottle_tactile_encoder_image_action_predict_tactile.yaml.yaml \
+    --run_name insert_hdmi_dual_expert_image_action_predict_tactile_2w \
+    --config_file insert_hdmi_dual_expert_image_action_predict_tactile.yaml \
     --base_dir ./ \
     --logging_dir log \
-    > log/lift_bottle_tactile_encoder_image_action_predict_tactile_1w_node${NODE_RANK}.log 2>&1
+    > log/insert_hdmi_dual_expert_image_action_predict_tactile_2w_node${NODE_RANK}.log 2>&1
 
