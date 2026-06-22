@@ -73,10 +73,10 @@ class MLLMInContextConfig(PretrainedConfig):
         self.tactile_encoder_pretrained = kwargs.get("tactile_encoder_pretrained", False)
         self.tactile_encoder_backbone = kwargs.get("tactile_encoder_backbone", "resnet18")
         self.tactile_latent_dim = kwargs.get("tactile_latent_dim", 512)
-        # Tactile fusion strategy: "late" (default, current behavior, tactile tokens are
-        # prepended to the diffusion-head condition AFTER the MLLM); "early" (tactile tokens
-        # are injected into the MLLM input sequence right after the visual tokens, so they go
-        # through the whole MLLM backbone together with image + text).
+        # Tactile fusion strategy:
+        #   "late"  – prepend tactile tokens to the diffusion-head condition only (default).
+        #   "early" – inject tactile tokens into the MLLM input sequence (after visual tokens).
+        #   "both"  – early injection into MLLM AND late prepend to expert condition.
         self.tactile_fusion_mode = kwargs.get("tactile_fusion_mode", "late")
         # Number of tactile placeholder tokens inserted in early-fusion mode. Must match the
         # number of tactile images per sample (e.g. len(tactile_image_keys)).
@@ -116,10 +116,11 @@ class MLLMInContext(PreTrainedModel):
         self.tactile_fusion_mode = getattr(config, "tactile_fusion_mode", "late")
         self.num_tactile_tokens = getattr(config, "num_tactile_tokens", 2)
         self._early_tactile_fusion = (
-            self.tactile_fusion_mode == "early"
+            self.tactile_fusion_mode in ("early", "both")
             and config.use_tactile_encoder
             and self.num_tactile_tokens > 0
         )
+        self._late_tactile_fusion = self.tactile_fusion_mode in ("late", "both")
 
         extra_tokens = config.num_metaqueries + 2
         if self._early_tactile_fusion:
@@ -406,11 +407,10 @@ class MLLMInContext(PreTrainedModel):
         """Run the MLLM backbone, optionally fusing tactile tokens into the input sequence.
 
         Returns (mllm_output, downstream_tactile_tokens):
-          - late mode: behaves exactly as before; downstream tactile tokens are returned so that
-            encode_condition / encode_condition_action prepend them to the diffusion condition.
+          - late mode: downstream tactile tokens are returned for expert condition prepending.
           - early mode: tactile features are scattered onto the <tac_i> placeholder embeddings
-            inside the MLLM (after the visual block), so downstream tactile is None to avoid
-            injecting them twice.
+            inside the MLLM; downstream tactile is None to avoid double injection.
+          - both mode: early injection into MLLM AND downstream tokens for expert prepending.
         """
         tactile_tokens = self.encode_tactile_tokens(
             tactile_images=tactile_images,
@@ -481,7 +481,8 @@ class MLLMInContext(PreTrainedModel):
         finally:
             handle.remove()
 
-        # Tactile already fused inside the MLLM; do not prepend again downstream.
+        if self._late_tactile_fusion:
+            return mllm_output, tactile_tokens
         return mllm_output, None
 
     @staticmethod

@@ -107,7 +107,7 @@ class ModelArguments:
     tactile_encoder_pretrained: bool = False
     tactile_encoder_backbone: str = "resnet18"
     tactile_latent_dim: int = 512
-    tactile_fusion_mode: str = "late"
+    tactile_fusion_mode: str = "late"  # late | early | both
     num_tactile_tokens: int = 2
     # ===== Joint action + tactile-trajectory prediction (scheme 1) =====
     # When True, the action expert additionally flow-matches a future tactile-latent
