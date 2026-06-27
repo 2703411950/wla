@@ -140,6 +140,7 @@ class DataArguments:
     auxiliary_image_keys: list[str] | None = None
     tactile_image_keys: list[str] | None = None
     tactile_marker_keys: list[str] | None = None
+    max_episodes_per_repo: int | None = None
     unnorm_key: str = "libero_spatial"
     language_dataset_dir = "datasets/LLaVA-OneVision-1.5-Instruct-Data"
 

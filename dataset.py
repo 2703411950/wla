@@ -1034,12 +1034,22 @@ def load_custom_lerobot_dataset(data_args, model_args, training_args):
         for key in tactile_keys:
             delta_timestamps[key] = list(tactile_ts)
 
+    max_episodes_per_repo = getattr(data_args, "max_episodes_per_repo", None)
+    episodes = None
+    if max_episodes_per_repo is not None and max_episodes_per_repo > 0:
+        episode_indices = list(range(max_episodes_per_repo))
+        if len(repo_ids) == 1:
+            episodes = episode_indices
+        else:
+            episodes = {repo_id: episode_indices for repo_id in repo_ids}
+
     dataset_cls = LeRobotDataset if len(repo_ids) == 1 else MultiLeRobotDataset
     if len(repo_roots) == 1:
         dataset = dataset_cls(
             repo_ids[0],
             root=repo_roots[0],
             delta_timestamps=delta_timestamps,
+            episodes=episodes,
         )
     else:
         common_root = os.path.commonpath(repo_roots)
@@ -1047,6 +1057,7 @@ def load_custom_lerobot_dataset(data_args, model_args, training_args):
             repo_ids,
             root=common_root,
             delta_timestamps=delta_timestamps,
+            episodes=episodes,
         )
 
     return dataset, norm_stats, primary_image_key, auxiliary_image_key, tactile_image_key, tactile_marker_key
